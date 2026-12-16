@@ -42,7 +42,7 @@ public static class AiManager
         [AnimatronicID.Foxy] = new(7f, 4.11f, "Foxy","Foxy", onAiSet:(anim, ai) =>
             anim.Cast<Foxy>().currentAttackAttempt.Value = (byte)GetFoxyPreAttacks(ai)),
         [AnimatronicID.Zap]    = new(10f, 4f , "Endo","Zap"),
-        [AnimatronicID.Golden] = new(15f, 5f , "Golden Freddy","Golden"), //yeah i have no idea how golden freddy moves
+        [AnimatronicID.Golden] = new(15f, 5f , "Golden Freddy","Golden"),
     };
 
 
@@ -70,7 +70,7 @@ public static class AiManager
 
         animatronic.currentDifficulty.Value = ai;
         animatronic.currentMovementWaitTime.Value = animProfile.GetCooldown(ai);
-        animatronic.timeLeftToMove.Value = Mathf.Max(animProfile.GetMaxCooldown(ai), CustomNightManager.NightSettings.GracePeriod);
+        // animatronic.timeLeftToMove.Value = Mathf.Max(animProfile.GetMaxCooldown(ai), CustomNightManager.NightSettings.GracePeriod);
     }
 
 

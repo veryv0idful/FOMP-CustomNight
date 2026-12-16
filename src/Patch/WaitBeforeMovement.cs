@@ -1,121 +1,162 @@
 using HarmonyLib;
+using static CustomNight.CustomNightManager;
 using Random = UnityEngine.Random;
 
 namespace CustomNight.Patch;
 
-[HarmonyPatch(typeof(Animatronic._WaitBeforeMoving_d__69), "MoveNext")]
+[HarmonyPatch(typeof(Animatronic._WaitBeforeMoving_d__78), "MoveNext")]
 public static class WaitBeforeMovingPatch
 {
-    static bool Prefix(ref Animatronic._WaitBeforeMoving_d__69 __instance, ref bool __result)
+    static bool Prefix(Animatronic._WaitBeforeMoving_d__78 __instance, ref bool __result)
     {
-        if (!CustomNightManager.IsPlayingAsHost) return true;
+        if (!IsPlayingAsHost) return true;
+
         Animatronic animatronic = __instance.__4__this;
-        NetworkVariable<float> timeLeftToMove = animatronic.timeLeftToMove;
+        if (animatronic == null) return true;
 
         int state = __instance.__1__state;
-        float dt = Time.deltaTime;
 
-        if (state == 0)
+        switch (state)
         {
-            float waitTime = __instance.waitTime;
-            if (waitTime > 2f)
+            case 0:
             {
-                waitTime += Random.Range(-1f, 1f);
-                __instance.waitTime = waitTime;
+                __instance.__1__state = -1;
+
+                if (!animatronic.IsServer)
+                {
+                    __result = false;
+                    return false;
+                }
+
+                AnimatronicID animId = (AnimatronicID)__instance.__4__this.transform.GetSiblingIndex();
+                AnimatronicProfile animProfile = animId.GetProfile();
+
+                float waitTime = animProfile.GetCooldown(NightSettings.GetAi(animId));
+                if (!GracePeriodPassed) waitTime = Mathf.Max(animProfile.GetMaxCooldown(NightSettings.GetAi(animId)), NightSettings.GracePeriod);
+                
+                if (waitTime > 2f)
+                {
+                    waitTime += Random.Range(-1f, 1f);
+                    __instance.waitTime = waitTime;
+                }
+
+                AnimatronicManager mgr = AnimatronicManager.Instance;
+
+                __instance._foxy_5__2 = (mgr != null && animatronic == mgr.foxy) ? mgr.foxy : null;
+                __instance._freddy_5__3 = animatronic.IsFreddy ? mgr?.freddy : null;
+
+                __instance._totalWaitUnits_5__4 = waitTime;
+                __instance._remaining_5__5 = waitTime;
+
+                ComputeTimerState(__instance, out bool paused, out float ups);
+                __instance._paused_5__6 = paused;
+                __instance._unitsPerSecond_5__7 = ups;
+
+                double now = animatronic.NetworkManager.ServerTime.Time;
+                __instance._lastServerTime_5__8 = now;
+
+                animatronic.PublishMoveTimer(
+                    __instance._remaining_5__5,
+                    __instance._totalWaitUnits_5__4,
+                    __instance._paused_5__6,
+                    now,
+                    __instance._unitsPerSecond_5__7);
+
+                return Continue(__instance, animatronic, ref __result);
             }
-
-            timeLeftToMove.Value = waitTime;
-            __instance.__1__state = -1;
-
-            bool isFreddy = animatronic.IsFreddy;
-
-            if (isFreddy)
+            case 1:
             {
-                Freddy freddy = AnimatronicManager.Instance?.freddy;
-                __instance._freddy_5__2 = freddy;
-                __instance.__1__state = 1;
-            }
-            else
-            {
-                __instance.__1__state = 2;
-            }
+                __instance.__1__state = -1;
 
-            __instance.__2__current = null;
+                double now = animatronic.NetworkManager.ServerTime.Time;
+
+                float elapsed = (float)(now - __instance._lastServerTime_5__8);
+
+                if (!__instance._paused_5__6)
+                    __instance._remaining_5__5 -= elapsed * __instance._unitsPerSecond_5__7;
+
+                __instance._remaining_5__5 = Mathf.Max(0f, __instance._remaining_5__5);
+
+                if (!(__instance._remaining_5__5 > 0f)) return Continue(__instance, animatronic, ref __result);
+                
+                ComputeTimerState(__instance, out bool newPaused, out float newUps);
+
+                bool pauseChanged = newPaused != __instance._paused_5__6;
+                float tol = Mathf.Max(Mathf.Abs(newUps), Mathf.Abs(__instance._unitsPerSecond_5__7)) * 1e-6f;
+                tol = Mathf.Max(tol, Mathf.Epsilon * 8f);
+                bool speedChanged = Mathf.Abs(__instance._unitsPerSecond_5__7 - newUps) >= tol;
+
+                if (pauseChanged || speedChanged)
+                {
+                    __instance._unitsPerSecond_5__7 = newUps;
+                    __instance._paused_5__6 = newPaused;
+
+                    animatronic.PublishMoveTimer(
+                        __instance._remaining_5__5,
+                        __instance._totalWaitUnits_5__4,
+                        newPaused,
+                        now,
+                        newUps);
+                }
+
+                __instance._lastServerTime_5__8 = now;
+
+                return Continue(__instance, animatronic, ref __result);
+            }
+            default:
+                __result = false;
+                return false;
+        }
+    }
+
+    private static bool Continue(Animatronic._WaitBeforeMoving_d__78 inst, Animatronic animatronic, ref bool __result)
+    {
+        if (inst._remaining_5__5 > 0f)
+        {
+            inst.__2__current = new WaitForSeconds(0.1f);
+            inst.__1__state = 1;
             __result = true;
             return false;
         }
 
-        if (state == 1)
-        {
-            __instance.__1__state = -1;
-
-            float slowness = 1f;
-            Freddy freddy = __instance._freddy_5__2;
-            if (freddy != null)
-            {
-                slowness = Mathf.Max(0.0001f, freddy.GetSlownessFromWindTeir());
-            }
-            
-            
-            bool alternate = CustomNightManager.NightSettings.AlternativeFreddy;
-            GlobalCameraSystem cams = GlobalCameraSystem.Instance;
-
-            if (!alternate)
-            {
-                timeLeftToMove.Value -= dt / slowness;
-            }
-            else
-            {
-                freddy.hasStartedMoving.Value = true;
-                switch (cams.server_FreddyWind)
-                {
-                    case <= 0f:
-                        timeLeftToMove.Value -= dt;
-                        break;
-                    case > 0.5f:
-                        cams.server_FreddyWind = 0.5f;
-                        break;
-                }
-            }
-            
-            
-
-
-
-
-            if (timeLeftToMove.Value > 0f)
-            {
-                __instance.__2__current = null;
-                __instance.__1__state = 1;
-                __result = true;
-                return false;
-            }
-
-            __instance._freddy_5__2 = null;
-            timeLeftToMove.Value = 0f;
-            __instance.__2__current = null;
-            __result = false;
-            return false;
-        }
-
-        if (state == 2)
-        {
-            __instance.__1__state = -1;
-            timeLeftToMove.Value -= dt;
-
-            if (timeLeftToMove.Value > 0f)
-            {
-                __instance.__2__current = null;
-                __instance.__1__state = 2;
-                __result = true;
-                return false;
-            }
-
-            timeLeftToMove.Value = 0f;
-            __instance.__2__current = null;
-        }
+        animatronic.PublishMoveTimer(
+            0f,
+            inst._totalWaitUnits_5__4,
+            false,
+            animatronic.NetworkManager.ServerTime.Time,
+            1f);
 
         __result = false;
         return false;
+    }
+
+    private static void ComputeTimerState(Animatronic._WaitBeforeMoving_d__78 inst, out bool paused, out float unitsPerSecond)
+    {
+        paused = false;
+        unitsPerSecond = 1f;
+
+        if (inst._foxy_5__2 != null && inst._foxy_5__2.IsFoxyLocked())
+            paused = true;
+
+        Freddy freddy = inst._freddy_5__3;
+        if (freddy == null) return;
+
+        if (NightSettings.AlternativeFreddy)
+        {
+            GlobalCameraSystem cams = GlobalCameraSystem.Instance;
+            freddy.hasStartedMoving.Value = true;
+
+            if (cams != null)
+            {
+                if (cams.server_FreddyWind > 0f)
+                    paused = true;
+            }
+            unitsPerSecond = 1f;
+        }
+        else
+        {
+            float slowness = Mathf.Max(0.0001f, freddy.GetSlownessFromWindTeir());
+            unitsPerSecond = 1f / slowness;
+        }
     }
 }

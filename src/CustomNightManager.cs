@@ -11,7 +11,7 @@ public static class CustomNightManager
   public static bool IsPlaying => GameManager.Instance && GameManager.Instance.isPlaying;
   public static bool IsPlayingAsHost => IsHost && IsPlaying;
   
-  public static bool GracePeriodPassed => GameManager.Instance.currentGameTime.Value >= NightSettings.GracePeriod;
+  public static bool GracePeriodPassed => GameManager.Instance.CurrentGameTime >= NightSettings.GracePeriod;
   public static CustomNightSettings NightSettings { get; private set; } = CustomNightSettings.Load();
 
   internal static IEnumerator SetUpCustomNight()
@@ -70,7 +70,7 @@ public static class CustomNightManager
       Animatronic animatronic = animID.GetAnimatronic();
       if (!animatronic) continue;
       
-      if (animatronic.timeLeftToMove.Value > AnimProfile.GetMaxCooldown(NightSettings.GetAi(animID)) && GracePeriodPassed) animatronic.timeLeftToMove.Value = AnimProfile.GetMaxCooldown(NightSettings.GetAi(animID));
+      // if (animatronic.timeLeftToMove.Value > AnimProfile.GetMaxCooldown(NightSettings.GetAi(animID)) && GracePeriodPassed) animatronic.timeLeftToMove.Value = AnimProfile.GetMaxCooldown(NightSettings.GetAi(animID));
     }
     
     
