@@ -1,6 +1,7 @@
 using System.Reflection;
 using CustomNight.Util;
 using CustomNight.Util.UI;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -23,8 +24,10 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     private GraphicRaycaster _canvasRayCaster;
     public Text TabTitle { get; private set; }
 
+    [HideFromIl2Cpp]
     public SettingType CurrentShownType { get; private set; } = SettingType.AI;
-    public bool Shown { get; private set; } = false;
+
+    private bool Shown { get; set; }
     public RectTransform Content { get; private set; }
 
     static private AudioClip _blip;
@@ -113,6 +116,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         RefreshContent(); 
     }
     
+    [HideFromIl2Cpp]
     private void BuildSettingsForTab(SettingType tab)
     {
         _contentlayout.childForceExpandHeight = false;

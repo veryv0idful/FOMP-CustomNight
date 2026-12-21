@@ -31,9 +31,16 @@ public static class WaitBeforeMovingPatch
                 AnimatronicID animId = (AnimatronicID)__instance.__4__this.transform.GetSiblingIndex();
                 AnimatronicProfile animProfile = animId.GetProfile();
 
-                float waitTime = animProfile.GetCooldown(NightSettings.GetAi(animId));
-                if (!GracePeriodPassed) waitTime = Mathf.Max(animProfile.GetMaxCooldown(NightSettings.GetAi(animId)), NightSettings.GracePeriod);
-                
+                float waitTime = __instance.waitTime;
+
+                if (NightSettings.GetAi(animId) != -1)
+                {
+                    waitTime = animProfile.GetCooldown(NightSettings.GetAi(animId));
+                    if (!GracePeriodPassed) waitTime = Mathf.Max(animProfile.GetMaxCooldown(NightSettings.GetAi(animId)), NightSettings.GracePeriod);
+                }
+
+
+
                 if (waitTime > 2f)
                 {
                     waitTime += Random.Range(-1f, 1f);
