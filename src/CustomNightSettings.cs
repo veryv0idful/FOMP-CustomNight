@@ -52,8 +52,6 @@ public sealed partial class CustomNightSettings{
     [Setting(SettingType.Animatronic, "Alternative freddy movement")]
     public bool AlternativeFreddy;
     
-
-
     
 }
 
