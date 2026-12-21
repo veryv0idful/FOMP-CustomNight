@@ -70,7 +70,6 @@ public static class AiManager
 
         animatronic.currentDifficulty.Value = ai;
         animatronic.currentMovementWaitTime.Value = animProfile.GetCooldown(ai);
-        // animatronic.timeLeftToMove.Value = Mathf.Max(animProfile.GetMaxCooldown(ai), CustomNightManager.NightSettings.GracePeriod);
     }
 
 
