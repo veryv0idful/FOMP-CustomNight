@@ -40,7 +40,7 @@ public sealed partial class CustomNightSettings{
     [Setting(SettingType.General, "Force janitor last man standing")]
     public bool ForceJanitorLms;
 
-    [Setting(SettingType.Animatronic, "Grace period", 1, 30)]
+    [Setting(SettingType.Animatronic, "Minimum start movement time", 1, 30)]
     public float GracePeriod = 9;
     
     [Setting(SettingType.Animatronic, "Freddy wind rate", 0, 10,0.01f)]
