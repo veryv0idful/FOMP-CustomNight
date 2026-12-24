@@ -36,7 +36,6 @@ public static class WaitBeforeMovingPatch
                 if (NightSettings.GetAi(animId) != -1)
                 {
                     waitTime = animProfile.GetCooldown(NightSettings.GetAi(animId));
-                    if (!GracePeriodPassed) waitTime = Mathf.Max(animProfile.GetMaxCooldown(NightSettings.GetAi(animId)), NightSettings.GracePeriod);
                 }
                 
                 if (waitTime > 2f)
@@ -44,6 +43,8 @@ public static class WaitBeforeMovingPatch
                     waitTime += Random.Range(-1f, 1f);
                     __instance.waitTime = waitTime;
                 }
+                
+                if (!GracePeriodPassed) waitTime = Mathf.Max(animProfile.GetMaxCooldown(NightSettings.GetAi(animId)), NightSettings.GracePeriod);
 
                 AnimatronicManager mgr = AnimatronicManager.Instance;
 
