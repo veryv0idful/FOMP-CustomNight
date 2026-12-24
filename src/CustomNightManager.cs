@@ -23,11 +23,6 @@ public static class CustomNightManager
 
     SetNightProperties();
     DebugLogs();
-
-    yield return new WaitForSeconds(NightSettings.GracePeriod);
-    if (!IsPlayingAsHost) yield break;
-
-    if (!AnimatronicManager.Instance.CanFindNightData(GameManager.Instance.gameNight, "Freddy", out AnimatronicData _)) InitInvalidNight();
   }
 
   private static void SetNightProperties()
@@ -77,20 +72,7 @@ public static class CustomNightManager
 
   public static void ResetNightSettings() => NightSettings = new();
   
-
-  private static void InitInvalidNight()
-  {
-    foreach (Animatronic anim in AnimatronicManager.Instance.Animatronics)
-    {
-      if (anim.gameplayLoop != null || anim.IsFoxy)
-        continue;
-
-      if (anim.IsZap || anim.IsGoldenFreddy)
-        anim.Initialise();
-      else
-        anim.gameplayLoop = anim.StartCoroutine(anim.GameplayLoop());
-    }
-  }
+  
   
   
   private static void DebugLogs()
