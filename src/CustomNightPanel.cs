@@ -392,7 +392,7 @@ public class PresetsTab : ISpecialTab
         paste.onClick.AddListener(new Action(() =>
         {
             CustomNightPanel.PlayBlip();
-            status.text = Import() ? "Preset loaded" : "Clipboard has no valid code";
+            status.text = Import() ? "Settings were loaded from clipboard" : "Clipboard has no valid code";
         }));
 
         Button reset = row.CreateButton("Reset", "Reset settings", 26).SetSize(250, 60);
@@ -401,7 +401,7 @@ public class PresetsTab : ISpecialTab
         {
             CustomNightPanel.PlayBlip();
             ResetNightSettings();
-            status.text = "Reset";
+            status.text = "Settings were reset";
         }));
     }
 
