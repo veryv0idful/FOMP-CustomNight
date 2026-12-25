@@ -59,4 +59,26 @@ public static class UiUtil
             UnityEngine.Object.Destroy(child.gameObject);
         }
     }
+
+    public static RectTransform CreateRow(this Transform parent, string name, float height, float spacing = 5)
+    {
+        RectTransform row = parent.CreateUIObject(name).SetSize(height: height);
+
+        var hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = spacing;
+        hlg.childAlignment = TextAnchor.UpperCenter;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+        return row;
+    }
+
+    public static T SetSize<T>(this T target, float width = -1, float height = -1) where T : Component
+    {
+        LayoutElement le = target.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = width;
+        le.preferredHeight = height;
+        return target;
+    }
 }

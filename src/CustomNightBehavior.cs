@@ -29,20 +29,17 @@ public class CustomNightBehaviour(IntPtr handle) : MonoBehaviour(handle)
             GameManager.Instance.BackToLobby();
         }
 
-        CustomNightManager.OnUpdate();
+        CustomNightManager.Update();
     }
     
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        switch (scene.name)
-        {
-            case "Game":
-                StartCoroutine(CustomNightManager.OnGameStart());
-                break;
-            case "Lobby":
-                CustomNightManager.OnLobbyJoin();
-                break;
-        }
+        if (scene.name == "Game")
+            StartCoroutine(CustomNightManager.OnGameStart());
+        else
+            CustomNightManager.SceneLoaded(scene.name);
+            
+        
     }
 
     [HideFromIl2Cpp]

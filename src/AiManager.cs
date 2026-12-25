@@ -39,8 +39,7 @@ public static class AiManager
         [AnimatronicID.Freddy] = new(15f, 5f, "Freddy","Freddy"),
         [AnimatronicID.Bonnie] = new(6f,  3.5f , "Bonnie","Bonnie"),
         [AnimatronicID.Chica]  = new(7f,  3.8f, "Chica","Chica"),
-        [AnimatronicID.Foxy] = new(7f, 4.11f, "Foxy","Foxy", onAiSet:(anim, ai) =>
-            anim.Cast<Foxy>().currentAttackAttempt.Value = (byte)GetFoxyPreAttacks(ai)),
+        [AnimatronicID.Foxy] = new(7f, 4.11f, "Foxy","Foxy", onAiSet:(anim, ai) => anim.Cast<Foxy>().currentAttackAttempt.Value = (byte)GetFoxyPreAttacks(ai)),
         [AnimatronicID.Zap]    = new(10f, 4f , "Endo","Zap"),
         [AnimatronicID.Golden] = new(15f, 5f , "Golden Freddy","Golden"),
         [AnimatronicID.Maintenance] = new(0f, 0f , "Maintenance","Maintenance",40, true),

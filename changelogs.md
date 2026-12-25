@@ -8,3 +8,5 @@
 - Added the ability to view host's night settings if they have the mod installed
 - Made joining/hosting a lobby load the custom night save data
 - Added back maintenance and Keypad ai (It will only have an effect if backstage/office has the mod installed)
+- Added a presets tab
+- Going to menu now saves if you were host

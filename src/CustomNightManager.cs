@@ -17,7 +17,7 @@ public static class CustomNightManager
   public static bool GracePeriodPassed => GameManager.Instance.CurrentGameTime >= NightSettings.GracePeriod;
   public static CustomNightSettings NightSettings { get; private set; }
   
-  private static float _nextSync;
+  private static bool _wasHost;
 
 
   internal static IEnumerator OnGameStart()
@@ -31,9 +31,22 @@ public static class CustomNightManager
     SetNightProperties();
   }
 
-  internal static void OnLobbyJoin()
+
+  internal static void SceneLoaded(string name)
   {
-    if (IsHost) NightSettings = CustomNightSettings.Load();
+    if (name == "Lobby")
+    {
+      if (!IsHost || _wasHost) return;
+      NightSettings = CustomNightSettings.Load();
+      _wasHost = true;
+      return;
+    }
+
+    if (!_wasHost) return;
+
+    NightSettings.Save();
+
+    if (name == "MainMenu") _wasHost = false;
   }
 
   private static void SetNightProperties()
@@ -59,15 +72,9 @@ public static class CustomNightManager
       PurpleGuyWordleSystem.Instance.gameState.Value = PurpleGuyWordleSystem.WordleGameState.Loss;
     }
   }
-  internal static void OnUpdate()
+  internal static void Update()
   {
-    SettingsSync.EnsureRegistered();
-    if (IsHost && InLobby && Time.unscaledTime >= _nextSync)
-    {
-      _nextSync = Time.unscaledTime + 1f;
-      SettingsSync.SendIfChanged();
-    }
-    
+    SettingsSync.Update();
     if (!IsPlayingAsHost) return;
     
     if (NightSettings.ForceJanitorLms && PlayerRoleManager.Instance.CountPlayersAlive() > 1) PlayerRoleManager.Instance.janitorBehaviour.oxygenServer = 300;
@@ -86,13 +93,12 @@ public static class CustomNightManager
       PlayerBehaviour playerBehaviour = PlayerRoleManager.Instance.GetPlayerBehaviourFromRole(role);
       playerBehaviour.SetPower(Mathf.Min(playerBehaviour.server_currentPower, NightSettings.MaxPower));
     }
-    
   }
 
   public static void ResetNightSettings() => NightSettings = new();
   
   
-  public static void SettingsFromJson(string json) => NightSettings = JsonSerializer.Deserialize<CustomNightSettings>(json, CustomNightSettings.SaveOptions);
+  public static void NightSettingsFromJson(string json) => NightSettings = JsonSerializer.Deserialize<CustomNightSettings>(json, CustomNightSettings.SaveOptions);
   
   private static void DebugLogs()
   {

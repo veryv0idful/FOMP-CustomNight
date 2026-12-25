@@ -13,6 +13,19 @@ public static class SettingsSync
     private static bool _registered;
     
     public static bool HasHostSettings => _last != null;
+    
+    private static float _nextSync;
+
+    public static void Update()
+    {
+        EnsureRegistered();
+
+        if (!CustomNightManager.IsHost || !CustomNightManager.InLobby || Time.unscaledTime < _nextSync) return;
+
+        _nextSync = Time.unscaledTime + 1f;
+        SendIfChanged();
+    }
+    
 
     public static void EnsureRegistered()
     {
@@ -33,7 +46,7 @@ public static class SettingsSync
         _registered = true;
     }
 
-
+    
     
     public static void SendIfChanged()
     {
@@ -75,7 +88,7 @@ public static class SettingsSync
         if (json == _last) return;
         _last = json;
 
-        CustomNightManager.SettingsFromJson(json);
+        CustomNightManager.NightSettingsFromJson(json);
         CustomNightPanel.Instance.RefreshContent();
     }
 }

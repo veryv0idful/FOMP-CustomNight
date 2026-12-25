@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Text;
+using System.Text.Json;
 using CustomNight.Util;
 using CustomNight.Util.UI;
 using Il2CppInterop.Runtime.Attributes;
@@ -13,9 +15,18 @@ namespace CustomNight;
 using static CustomNightManager;
 using static UiUtil;
 
+public enum Panel
+{
+    AI,
+    General,
+    Animatronic,
+    Presets
+}
+
 #if MELON
 [RegisterTypeInIl2Cpp]
 #endif
+
 
 public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
 {
@@ -27,7 +38,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     private CanvasScaler _canvasScalar;
     private Text TabTitle { get; set; }
 
-    [HideFromIl2Cpp] private SettingType CurrentShownType { get; set; } = SettingType.AI;
+    [HideFromIl2Cpp] private Panel CurrentShownType { get; set; } = Panel.AI;
 
     private bool Shown { get; set; }
     private RectTransform Content { get; set; }
@@ -35,7 +46,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     private static AudioClip _blip;
     private VerticalLayoutGroup _contentlayout;
 
-    private Dictionary<SettingType, ISpecialTab> _customTabs;
+    private Dictionary<Panel, ISpecialTab> _customTabs;
     
     private TextAnchor _defaultAlignment;
 
@@ -115,10 +126,10 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     
     public void SwitchTab(bool next)
     {
-        int count = Enum.GetValues(typeof(SettingType)).Length;
+        int count = Enum.GetValues(typeof(Panel)).Length;
         int index = (int)CurrentShownType + (next ? 1 : -1);
 
-        CurrentShownType = (SettingType)((index + count) % count);
+        CurrentShownType = (Panel)((index + count) % count);
 
         TabTitle.text = CurrentShownType.ToString();
 
@@ -187,7 +198,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
 public static class GenericTypeTab
 {
 
-    public static void Build(RectTransform content, SettingType type)
+    public static void Build(RectTransform content, Panel type)
     {
         foreach ((FieldInfo field, SettingAttribute attr) in CustomNightSettings.Settings)
         {
@@ -256,13 +267,13 @@ public static class GenericTypeTab
 
 public interface ISpecialTab
 {
-    SettingType Type { get; }
+    Panel Type { get; }
     void Build(RectTransform content, HorizontalOrVerticalLayoutGroup layout);
 }
 
 public class AiSpecialTab : ISpecialTab
 {
-    public SettingType Type => SettingType.AI;
+    public Panel Type => Panel.AI;
 
     public void Build(RectTransform content, HorizontalOrVerticalLayoutGroup layout)
     {
@@ -273,16 +284,7 @@ public class AiSpecialTab : ISpecialTab
 
         for (int i = 0; i < ids.Length; i += perRow)
         {
-            RectTransform row = content.CreateUIObject($"Row {i / perRow}");
-            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 250;
-
-            var hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 5;
-            hlg.childAlignment = TextAnchor.UpperCenter;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = false;
-            hlg.childForceExpandHeight = false;
+            RectTransform row = content.CreateRow($"Row {i / perRow}", 250);
 
             for (int j = i; j < Math.Min(i + perRow, ids.Length); j++)
                 BuildAnimatronicField(row, ids[j]);
@@ -360,3 +362,67 @@ public class AiSpecialTab : ISpecialTab
     }
 }
 
+public class PresetsTab : ISpecialTab
+{
+    public Panel Type => Panel.Presets;
+
+    public void Build(RectTransform content, HorizontalOrVerticalLayoutGroup layout)
+    {
+        Text title = content.CreateText("Title", "Share your night settings as a code", 28).SetSize(height: 50);
+        title.alignment = TextAnchor.MiddleCenter;
+
+        RectTransform row = content.CreateRow("Preset buttons", 60, 10);
+
+        Text status = content.CreateText("Status", "", 22).SetSize(height: 50);
+        status.alignment = TextAnchor.MiddleCenter;
+
+        Button copy = row.CreateButton("Copy", "Copy code", 26).SetSize(250, 60);
+        copy.image.color = new(1, 1, 1, 0.2f);
+        copy.onClick.AddListener(new Action(() =>
+        {
+            CustomNightPanel.PlayBlip();
+            Export();
+            status.text = "Copied to clipboard";
+        }));
+
+        if (!IsHost) return;
+
+        Button paste = row.CreateButton("Paste", "Paste code", 26).SetSize(250, 60);
+        paste.image.color = new(1, 1, 1, 0.2f);
+        paste.onClick.AddListener(new Action(() =>
+        {
+            CustomNightPanel.PlayBlip();
+            status.text = Import() ? "Preset loaded" : "Clipboard has no valid code";
+        }));
+
+        Button reset = row.CreateButton("Reset", "Reset settings", 26).SetSize(250, 60);
+        reset.image.color = new(1, 1, 1, 0.2f);
+        reset.onClick.AddListener(new Action(() =>
+        {
+            CustomNightPanel.PlayBlip();
+            ResetNightSettings();
+            status.text = "Reset";
+        }));
+    }
+
+    private static void Export()
+    {
+        string json = JsonSerializer.Serialize(NightSettings, CustomNightSettings.SaveOptions);
+        GUIUtility.systemCopyBuffer = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+    }
+
+    private static bool Import()
+    {
+        try
+        {
+            byte[] bytes = Convert.FromBase64String(GUIUtility.systemCopyBuffer.Trim());
+            NightSettingsFromJson(Encoding.UTF8.GetString(bytes));
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"Invalid preset code: {e.Message}");
+            return false;
+        }
+    }
+}

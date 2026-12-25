@@ -8,51 +8,46 @@ using CompressionLevel = System.IO.Compression.CompressionLevel;
 
 namespace CustomNight;
 
-public enum SettingType
-{
-    AI,
-    General,
-    Animatronic
-}
+
 
 public sealed partial class CustomNightSettings{
     
     public int[] SelectedAiLevels = [.. Enumerable.Repeat(-1, AiManager.AnimatronicIDs.Length)];
 
-    [Setting(SettingType.General, "Night minutes", 1, 360)]
+    [Setting(Panel.General, "Night minutes", 1, 360)]
     public float NightTime = 6;
     
-    [Setting(SettingType.General, "Starting power", 0, 10000, 5)]
+    [Setting(Panel.General, "Starting power", 0, 10000, 5)]
     public float StartingPower = 100;
 
-    [Setting(SettingType.General, "Max power", 0, 10000, 5)]
+    [Setting(Panel.General, "Max power", 0, 10000, 5)]
     public float MaxPower = 100;
 
-    [Setting(SettingType.General, "Starting generator reserve", 0, 10000, 5)]
+    [Setting(Panel.General, "Starting generator reserve", 0, 10000, 5)]
     public float StartingReserveEnergy;
     
-    [Setting(SettingType.General, "Max generator charge time",0,100)]
+    [Setting(Panel.General, "Max generator charge time",0,100)]
     public float MaxChargeTime = 23f;
     
-    [Setting(SettingType.General, "Disable wordle")]
+    [Setting(Panel.General, "Disable wordle")]
     public bool DisableWordle;
     
-    [Setting(SettingType.General, "Infinite purple guy energy")]
+    [Setting(Panel.General, "Infinite purple guy energy")]
     public bool InfiniteEnergy;
 
-    [Setting(SettingType.General, "Force janitor last man standing")]
+    [Setting(Panel.General, "Force janitor last man standing")]
     public bool ForceJanitorLms;
 
-    [Setting(SettingType.Animatronic, "Minimum start movement time", 1, 30)]
+    [Setting(Panel.Animatronic, "Minimum start movement time", 1, 30)]
     public float GracePeriod = 9;
     
-    [Setting(SettingType.Animatronic, "Freddy wind rate", 0, 10,0.01f)]
+    [Setting(Panel.Animatronic, "Freddy wind rate", 0, 10,0.01f)]
     public float WindRate = 0.2f;
     
-    [Setting(SettingType.Animatronic, "Freddy unwind rate", 0, 10, 0.01f)]
+    [Setting(Panel.Animatronic, "Freddy unwind rate", 0, 10, 0.01f)]
     public float UnWindRate = 0.06f;
     
-    [Setting(SettingType.Animatronic, "Alternative freddy movement")]
+    [Setting(Panel.Animatronic, "Alternative freddy movement")]
     public bool AlternativeFreddy;
     
     
@@ -114,9 +109,9 @@ public sealed partial class CustomNightSettings
 }
 
 [AttributeUsage(AttributeTargets.Field)]
-public sealed class SettingAttribute(SettingType type, string name, float min = 0, float max = 1, float step = 1) : Attribute
+public sealed class SettingAttribute(Panel type, string name, float min = 0, float max = 1, float step = 1) : Attribute
 {
-    public SettingType Type { get; } = type;
+    public Panel Type { get; } = type;
     public string Name { get; } = name;
     public float Min { get; } = min;
     public float Max { get; } = max;
