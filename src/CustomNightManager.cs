@@ -15,12 +15,12 @@ public static class CustomNightManager
   public static bool InLobby => SceneManager.GetActiveScene().name == "Lobby";
   
   public static bool GracePeriodPassed => GameManager.Instance.CurrentGameTime >= NightSettings.GracePeriod;
-  public static CustomNightSettings NightSettings { get; private set; } = CustomNightSettings.Load();
+  public static CustomNightSettings NightSettings { get; private set; }
   
   private static float _nextSync;
 
 
-  internal static IEnumerator SetUpCustomNight()
+  internal static IEnumerator OnGameStart()
   {
     DebugLogs();
     if (!IsHost) yield break;
@@ -29,6 +29,11 @@ public static class CustomNightManager
     foreach (AnimatronicID animID in AiManager.AnimatronicIDs) animID.SetCustomAiLevel(NightSettings.GetAi(animID));
 
     SetNightProperties();
+  }
+
+  internal static void OnLobbyJoin()
+  {
+    if (IsHost) NightSettings = CustomNightSettings.Load();
   }
 
   private static void SetNightProperties()

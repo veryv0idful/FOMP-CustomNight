@@ -34,9 +34,14 @@ public class CustomNightBehaviour(IntPtr handle) : MonoBehaviour(handle)
     
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "Game")
+        switch (scene.name)
         {
-            StartCoroutine(CustomNightManager.SetUpCustomNight());
+            case "Game":
+                StartCoroutine(CustomNightManager.OnGameStart());
+                break;
+            case "Lobby":
+                CustomNightManager.OnLobbyJoin();
+                break;
         }
     }
 
