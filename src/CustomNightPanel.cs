@@ -19,7 +19,7 @@ using static UiUtil;
 
 public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
 {
-    private static CustomNightPanel Instance { get; set; }
+    public static CustomNightPanel Instance { get; private set; }
 
     private Transform RootTransform => RootCanvas.transform;
     private Canvas RootCanvas { get; set; }
@@ -38,6 +38,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     private Dictionary<SettingType, ISpecialTab> _customTabs;
     
     private TextAnchor _defaultAlignment;
+
 
     public static void Init()
     {
@@ -60,6 +61,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         _canvasScalar = gameObject.AddComponent<CanvasScaler>();
         gameObject.AddComponent<GraphicRaycaster>();
         
+        
         RootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
         RootCanvas.sortingOrder = 666;
 
@@ -76,6 +78,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         Content = RootTransform.CreateUIObject("TabContent");
         Content.SetAnchors(new(0.2f, 0.2f), new(0.8f, 0.8f),new(10,10),new(-10,-110));
         Content.gameObject.AddComponent<Image>().color = new(0f,0f,0f,0.6f);
+        
         
         _contentlayout = Content.gameObject.AddComponent<VerticalLayoutGroup>();
         _contentlayout.padding = new()
@@ -139,22 +142,24 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     private void Update()
     {
         string sceneName = SceneManager.GetActiveScene().name;
-        if (sceneName != "Lobby" || MultiplayerManager.Instance?.IsHost != true) Shown = false;
-        RootCanvas.enabled = Shown;
-        
-        
-        if (Input.GetKeyDown(KeyCode.Delete) && Shown)
+        bool inLobby = sceneName == "Lobby";
+        bool canView = IsHost || SettingsSync.HasHostSettings;
+
+        if (!inLobby || !canView) Shown = false;
+
+        if (inLobby && canView && Input.GetKeyDown(KeyCode.F2))
+        {
+            Shown = !Shown;
+            if (Shown) RefreshContent();
+        }
+
+        if (IsHost && Shown && Input.GetKeyDown(KeyCode.Delete))
         {
             ResetNightSettings();
             RefreshContent();
         }
 
-        
-        if (Input.GetKeyDown(KeyCode.F2) && sceneName == "Lobby")
-        {
-            Shown = !Shown;
-            if (Shown) RefreshContent();
-        }
+        RootCanvas.enabled = Shown;
     }
     
     public static void PlayBlip()
@@ -195,55 +200,55 @@ public static class GenericTypeTab
         }
     }
 
-     private static void BuildField(Transform parent, string name, Func<float> get, Action<float> set,
+    private static void BuildField(Transform parent, string name, Func<float> get, Action<float> set,
         float min, float max, float increment, bool isBool = false, float rowHeight = 40)
     {
         RectTransform row = parent.CreateUIObject(name + " Row");
         row.gameObject.AddComponent<LayoutElement>().preferredHeight = rowHeight;
 
-
         Text label = row.CreateText("Label", name, 24);
         label.alignment = TextAnchor.MiddleLeft;
-        label.rectTransform.SetAnchors(new(0,0),new(1,1));
+        label.rectTransform.SetAnchors(new(0, 0), new(1, 1));
         label.raycastTarget = false;
+
+        Text value = row.CreateText("Value", "", 24);
+        value.alignment = TextAnchor.MiddleCenter;
+        value.rectTransform.SetAnchors(new(1, 0), new(1, 1), new(-140, 0), new(-60, 0));
+
+        UpdateValue();
+
+        if (!IsHost) return;
 
         Button minus = row.CreateButton("Minus", "–", 28);
         minus.image.color = Color.red;
         minus.GetComponent<RectTransform>()
-            .SetAnchors(new(1, 0), new(1, 1), new(-190,0), new(-150,0));
-
-        Text value = row.CreateText("Value", "", 24);
-        value.alignment = TextAnchor.MiddleCenter;
-        value.rectTransform.GetComponent<RectTransform>()
-            .SetAnchors(new(1, 0), new(1, 1), new(-140,0), new(-60,0));
+            .SetAnchors(new(1, 0), new(1, 1), new(-190, 0), new(-150, 0));
 
         Button plus = row.CreateButton("Plus", "+", 28);
-        plus.GetComponent<RectTransform>()
-            .SetAnchors(new(1, 0), new(1, 1), new(-50,0), new(-10,0));
         plus.image.color = Color.green;
-        
+        plus.GetComponent<RectTransform>()
+            .SetAnchors(new(1, 0), new(1, 1), new(-50, 0), new(-10, 0));
+
+        minus.AddHoldRepeat(held => Step(held, -1));
+        plus.AddHoldRepeat(held => Step(held, +1));
+        return;
 
         void UpdateValue()
         {
             float v = get();
-            value.text = isBool ? (v > 0 ? "True" : "False") : v < 0 ? "Default" : v.ToString("0.##", CultureInfo.InvariantCulture);
+            value.text = isBool ? (v > 0 ? "True" : "False")
+                : v < 0 ? "Default"
+                : v.ToString("0.##", CultureInfo.InvariantCulture);
         }
-
-        minus.AddHoldRepeat(heldTime => Step( heldTime,-1));
-        plus.AddHoldRepeat(heldTime => Step(heldTime,+1));
-        UpdateValue();
-        return;
 
         void Step(float heldTime, int dir)
         {
             if ((Mathf.Approximately(get(), max) && dir > 0) || (Mathf.Approximately(get(), min) && dir < 0)) return;
             int holdMultiplier = 1 << Math.Min((int)(heldTime / 0.5f), 6);
             float baseStep = Input.GetKey(KeyCode.LeftShift) ? increment * 5 : increment;
-            float step = baseStep * holdMultiplier;
 
-            set(Mathf.Clamp(get() + dir * step, min, max));
+            set(Mathf.Clamp(get() + dir * baseStep * holdMultiplier, min, max));
             UpdateValue();
-
             CustomNightPanel.PlayBlip();
         }
     }
@@ -264,7 +269,7 @@ public class AiSpecialTab : ISpecialTab
         layout.childAlignment = TextAnchor.UpperCenter;
 
         AnimatronicID[] ids = AiManager.AnimatronicIDs;
-        int perRow = Mathf.CeilToInt(ids.Length / 2f);
+        int perRow = Mathf.CeilToInt(ids.Length / 2f) + 1;
 
         for (int i = 0; i < ids.Length; i += perRow)
         {
@@ -301,14 +306,18 @@ public class AiSpecialTab : ISpecialTab
         icon.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(0, -200), new(0, -50));
         icon.sprite = ResourceUtil.LoadEmbeddedSprite($"CustomNight.assets.{profile.IconName ?? id.ToString()}.png");
 
+        Text value = root.CreateText("Value", "", 24);
+        value.alignment = TextAnchor.MiddleCenter;
+        value.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(50, -250), new(-50, -200));
+
+        UpdateValue();
+
+        if (!IsHost) return;
+
         Button minus = root.CreateButton("Minus", "–", 28);
         minus.image.color = Color.red;
         minus.GetComponent<RectTransform>()
             .SetAnchors(new(0, 1), new(0, 1), new(0, -250), new(50, -200));
-
-        Text value = root.CreateText("Value", "", 24);
-        value.alignment = TextAnchor.MiddleCenter;
-        value.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(50, -250), new(-50, -200));
 
         Button plus = root.CreateButton("Plus", "+", 28);
         plus.image.color = Color.green;
@@ -318,7 +327,6 @@ public class AiSpecialTab : ISpecialTab
 
         minus.AddHoldRepeat(held => Step(held, -1));
         plus.AddHoldRepeat(held => Step(held, +1));
-        UpdateValue();
         return;
 
         void UpdateValue()
@@ -343,7 +351,8 @@ public class AiSpecialTab : ISpecialTab
 
     private static void Check1987()
     {
-        if (NightSettings.GetAi(AnimatronicID.Freddy) == 1 &&
+        if (IsHost && 
+            NightSettings.GetAi(AnimatronicID.Freddy) == 1 &&
             NightSettings.GetAi(AnimatronicID.Bonnie) == 9 &&
             NightSettings.GetAi(AnimatronicID.Chica) == 8 &&
             NightSettings.GetAi(AnimatronicID.Foxy) == 7)

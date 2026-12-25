@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CompressionLevel = System.IO.Compression.CompressionLevel;
 
 namespace CustomNight;
@@ -78,12 +79,13 @@ public sealed partial class CustomNightSettings
         return result;
     }
 
-    private static string SavePath => Path.Combine(AppContext.BaseDirectory, "customnight.save");
+    public static string SavePath => Path.Combine(AppContext.BaseDirectory, "customnight.save");
 
-    private static readonly JsonSerializerOptions SaveOptions = new()
+    public static readonly JsonSerializerOptions SaveOptions = new()
     {
         IncludeFields = true,
-        WriteIndented = true
+        WriteIndented = false,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault
     };
 
     public void Save()

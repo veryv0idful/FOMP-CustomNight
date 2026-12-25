@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Reflection;
+using System.Text.Json;
 using CustomNight.Util;
+using UnityEngine.SceneManagement;
 
 namespace CustomNight;
 
@@ -10,19 +12,23 @@ public static class CustomNightManager
   public static bool IsHost => MultiplayerManager.Instance && MultiplayerManager.Instance.IsHost;
   public static bool IsPlaying => GameManager.Instance && GameManager.Instance.isPlaying;
   public static bool IsPlayingAsHost => IsHost && IsPlaying;
+  public static bool InLobby => SceneManager.GetActiveScene().name == "Lobby";
   
   public static bool GracePeriodPassed => GameManager.Instance.CurrentGameTime >= NightSettings.GracePeriod;
   public static CustomNightSettings NightSettings { get; private set; } = CustomNightSettings.Load();
+  
+  private static float _nextSync;
+
 
   internal static IEnumerator SetUpCustomNight()
   {
+    DebugLogs();
     if (!IsHost) yield break;
     while (!IsPlaying) yield return null;
 
     foreach (AnimatronicID animID in AiManager.AnimatronicIDs) animID.SetCustomAiLevel(NightSettings.GetAi(animID));
 
     SetNightProperties();
-    DebugLogs();
   }
 
   private static void SetNightProperties()
@@ -48,8 +54,15 @@ public static class CustomNightManager
       PurpleGuyWordleSystem.Instance.gameState.Value = PurpleGuyWordleSystem.WordleGameState.Loss;
     }
   }
-  internal static void OnUpdateFixes()
+  internal static void OnUpdate()
   {
+    SettingsSync.EnsureRegistered();
+    if (IsHost && InLobby && Time.unscaledTime >= _nextSync)
+    {
+      _nextSync = Time.unscaledTime + 1f;
+      SettingsSync.SendIfChanged();
+    }
+    
     if (!IsPlayingAsHost) return;
     
     if (NightSettings.ForceJanitorLms && PlayerRoleManager.Instance.CountPlayersAlive() > 1) PlayerRoleManager.Instance.janitorBehaviour.oxygenServer = 300;
@@ -57,7 +70,7 @@ public static class CustomNightManager
     Zap endo = AnimatronicManager.Instance.zap;
     if (!endo.enabled) endo.moveSpeed = 0;
     
-    if (NightSettings.InfiniteEnergy && PlayerRoleManager.Instance.purpleGuyBehaviour.energy.Value != 800)
+    if (NightSettings.InfiniteEnergy && !Mathf.Approximately(PlayerRoleManager.Instance.purpleGuyBehaviour.energy.Value, 800))
     {
       PlayerRoleManager.Instance.purpleGuyBehaviour.energy.Value = 800;
     }
@@ -68,12 +81,13 @@ public static class CustomNightManager
       PlayerBehaviour playerBehaviour = PlayerRoleManager.Instance.GetPlayerBehaviourFromRole(role);
       playerBehaviour.SetPower(Mathf.Min(playerBehaviour.server_currentPower, NightSettings.MaxPower));
     }
+    
   }
 
   public static void ResetNightSettings() => NightSettings = new();
   
   
-  
+  public static void SettingsFromJson(string json) => NightSettings = JsonSerializer.Deserialize<CustomNightSettings>(json, CustomNightSettings.SaveOptions);
   
   private static void DebugLogs()
   {

@@ -29,7 +29,7 @@ public class CustomNightBehaviour(IntPtr handle) : MonoBehaviour(handle)
             GameManager.Instance.BackToLobby();
         }
 
-        CustomNightManager.OnUpdateFixes();
+        CustomNightManager.OnUpdate();
     }
     
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
