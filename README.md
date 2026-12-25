@@ -1,5 +1,5 @@
 Allows you to edit ai levels of the animatronics and other stuff.
-Hold shift to increment by x5.
+- Hold shift to increment by x5.
 - Press F2 while in a lobby to open menu.
 - Press F4 while in a lobby you are hosting while in a night to return to the lobby.
 - Press Delete while the panel is open to reset night settings.
