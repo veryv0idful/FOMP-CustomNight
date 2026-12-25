@@ -50,4 +50,13 @@ public static class UiUtil
         rect.offsetMax = offsetMax;
         return rect;
     }
+
+    public static void ClearChildren(this Transform target)
+    {
+        for (int i = 0; i < target.childCount; i++)
+        {
+            Transform child = target.GetChild(i);
+            UnityEngine.Object.Destroy(child.gameObject);
+        }
+    }
 }

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using CustomNight.Util;
 using CustomNight.Util.UI;
@@ -20,8 +22,8 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
 
     public Transform RootTransform => RootCanvas.transform;
     public Canvas RootCanvas { get; private set; }
+    
     private CanvasScaler _canvasScalar;
-    private GraphicRaycaster _canvasRayCaster;
     public Text TabTitle { get; private set; }
 
     [HideFromIl2Cpp]
@@ -32,6 +34,9 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
 
     static private AudioClip _blip;
     private VerticalLayoutGroup _contentlayout;
+
+    private Dictionary<SettingType, ISettingsTab> _customTabs;
+    private TextAnchor _defaultAlignment;
 
     public static void Init()
     {
@@ -45,13 +50,13 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
             AnimatronicProfile profile = id.GetProfile();
             ResourceUtil.LoadEmbeddedSprite($"CustomNight.assets.{profile.IconName ?? id.ToString()}.png");
         }
+        
     }
 
     public void BuildUI()
     {
         RootCanvas = gameObject.AddComponent<Canvas>();
         _canvasScalar = gameObject.AddComponent<CanvasScaler>();
-        _canvasRayCaster = gameObject.AddComponent<GraphicRaycaster>();
         
         RootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
         RootCanvas.sortingOrder = 666;
@@ -101,7 +106,9 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         
         leftButton.AddHoldRepeat(HeldTime => SwitchTab(false));
         rightButton.AddHoldRepeat(HeldTime => SwitchTab(true));
+        
     }
+    
     public void SwitchTab(bool next)
     {
         int count = Enum.GetValues(typeof(SettingType)).Length;
@@ -110,14 +117,13 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         CurrentShownType = (SettingType)((index + count) % count);
 
         TabTitle.text = CurrentShownType.ToString();
-        if (_blip == null)
-            _blip = ResourceUtil.GetEmbeddedAudioClip("CustomNight.assets.blip.wav", "BLIP");
-        _blip.PlayAudioClip();
+
+        PlayBlip();
         RefreshContent(); 
     }
     
     [HideFromIl2Cpp]
-    private void BuildSettingsForTab(SettingType tab)
+    private void BuildSettingsForType(SettingType tab)
     {
         _contentlayout.childForceExpandHeight = false;
 
@@ -134,117 +140,17 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
 
     public void RefreshContent()
     {
-        ClearContent();
-        if (CurrentShownType == SettingType.AI)
-        {
-            _contentlayout.childForceExpandHeight = false;
-            _contentlayout.childAlignment = TextAnchor.UpperCenter;
+        Content.transform.ClearChildren();
+        _contentlayout.childForceExpandHeight = false;
+        _contentlayout.childAlignment = _defaultAlignment;
 
-            AnimatronicID[] ids = AiManager.AnimatronicIDs;
-            int perRow = Mathf.CeilToInt(ids.Length / 2f);
-
-            for (int i = 0; i < ids.Length; i += perRow)
-            {
-                RectTransform row = Content.CreateUIObject($"Row {i / perRow}");
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 250;
-
-                HorizontalLayoutGroup hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-                hlg.spacing = 5;
-                hlg.childAlignment = TextAnchor.UpperCenter;
-                hlg.childControlWidth = true;
-                hlg.childControlHeight = true;
-                hlg.childForceExpandWidth = false;
-                hlg.childForceExpandHeight = false;
-
-                for (int j = i; j < Math.Min(i + perRow, ids.Length); j++)
-                    BuildAnimatronicField(row, ids[j]);
-            }
-        }
+        if (_customTabs.TryGetValue(CurrentShownType, out ISettingsTab tab))
+            tab.Build(Content, _contentlayout);
         else
-        {
-            _contentlayout.childForceExpandHeight = false;
-            BuildSettingsForTab(CurrentShownType);
-        }
+            BuildSettingsForType(CurrentShownType);
     }
 
-    public static void BuildAnimatronicField(Transform parent,AnimatronicID animatronicID)
-    {
-        AnimatronicProfile animatronicProfile = animatronicID.GetProfile();
-        
-        RectTransform root = parent.CreateImage(animatronicID.ToString(), new Color(0.2f, 0.2f, 0.2f)).rectTransform;
-        LayoutElement le = root.gameObject.AddComponent<LayoutElement>();
-        le.preferredWidth = 190;
-        le.preferredHeight = 250;
-        
-        root.gameObject.AddComponent<LayoutElement>().preferredHeight = 250;
 
-        Text Title = root.CreateText("Title", animatronicProfile.DisplayName ?? animatronicID.ToString(),25);
-        Title.rectTransform.SetAnchors(new(0,1),new(1,1),new(0,-50),new(0,0));
-        Title.alignment = TextAnchor.MiddleCenter;
-
-        Image Icon = root.CreateImage("Icon");
-        Icon.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(0, -200), new(0, -50));
-        Icon.sprite = ResourceUtil.LoadEmbeddedSprite($"CustomNight.assets.{animatronicProfile.IconName ?? animatronicID.ToString()}.png");
-
-        int get() => NightSettings.GetAi(animatronicID);
-        void set(int ai) => NightSettings.SetAi(animatronicID,ai);
-        
-        
-
-        Button minus = root.CreateButton("Minus", "–", 28);
-        minus.image.color = Color.red;
-        minus.GetComponent<RectTransform>()
-            .SetAnchors(new(0, 1), new(0, 1), new(0, -250), new(50, -200));
-
-        Text value = root.CreateText("Value", "", 24);
-        value.alignment = TextAnchor.MiddleCenter;
-        value.rectTransform.GetComponent<RectTransform>()
-            .SetAnchors(new(0, 1), new(1, 1), new(50, -250), new(-50, -200));
-
-        Button plus = root.CreateButton("Plus", "+", 28);
-        RectTransform plusRect = plus.GetComponent<RectTransform>();
-        plusRect.pivot = new(1, 1);
-        plusRect.SetAnchors(new(1, 1), new(1, 1), new(-50, -250), new(0, -200));
-        plus.image.color = Color.green;
-        
-        
-
-        void UpdateValue()
-        {
-            float v = get();
-            value.text = v == -1 ? "Default" : v.ToString("0.##");
-            
-            if (NightSettings.GetAi(AnimatronicID.Freddy) == 1 &&
-                NightSettings.GetAi(AnimatronicID.Bonnie) == 9 &&
-                NightSettings.GetAi(AnimatronicID.Chica) == 8 &&
-                NightSettings.GetAi(AnimatronicID.Foxy) == 7)
-                NetworkManager.Singleton.SceneManager.LoadScene("CrashScreen",LoadSceneMode.Single);
-        }
-
-        minus.AddHoldRepeat(HeldTime => Step( HeldTime,-1));
-        plus.AddHoldRepeat(HeldTime => Step(HeldTime,+1));
-        UpdateValue();
-        
-
-        return;
-
-        void Step(float heldTime, int dir)
-        {
-            if ((get() == animatronicProfile.MaxAi && dir > 0) || (get() == -1 && dir < 0)) return;
-            int holdMultiplier = 1 << Math.Min((int)(heldTime / 0.5f), 6);
-            int baseStep = Input.GetKey(KeyCode.LeftShift) ? 5 : 1;
-            int step = baseStep * holdMultiplier;
-
-            set(Mathf.Clamp(get() + dir * step, -1, animatronicProfile.MaxAi));
-            UpdateValue();
-
-            if (_blip == null)
-                _blip = ResourceUtil.GetEmbeddedAudioClip("CustomNight.assets.blip.wav", "BLIP");
-            _blip.PlayAudioClip();
-        }
-
-
-    }
 
     public static void BuildField(Transform parent, string name, Func<float> get, Action<float> set,
         float min, float max, float increment, bool isBool = false, float rowHeight = 40)
@@ -295,9 +201,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
             set(Mathf.Clamp(get() + dir * step, min, max));
             UpdateValue();
 
-            if (_blip == null)
-                _blip = ResourceUtil.GetEmbeddedAudioClip("CustomNight.assets.blip.wav", "BLIP");
-            _blip.PlayAudioClip();
+            PlayBlip();
         }
     }
 
@@ -321,23 +225,129 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
             if (Shown) RefreshContent();
         }
     }
+    
+    public static void PlayBlip()
+    {
+        if (_blip == null)
+            _blip = ResourceUtil.GetEmbeddedAudioClip("CustomNight.assets.blip.wav", "BLIP");
+        _blip.PlayAudioClip();
+    }
 
     private void Awake()
     {
         BuildUI();
-    }
 
-    public void ClearContent()
-    {
-        for (int i = 0; i < Content.transform.childCount; i++)
-        {
-            Transform child = Content.transform.GetChild(i);
-            Destroy(child.gameObject);
-        }
-    }
+        _defaultAlignment = _contentlayout.childAlignment;
 
+        _customTabs = typeof(ISettingsTab).Assembly.GetTypes()
+            .Where(t => typeof(ISettingsTab).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface)
+            .Select(t => (ISettingsTab)Activator.CreateInstance(t))
+            .ToDictionary<ISettingsTab, SettingType>(tab => tab.Type);
+    }
 
 
 }
 
 
+
+public interface ISettingsTab
+{
+    SettingType Type { get; }
+    void Build(RectTransform content, HorizontalOrVerticalLayoutGroup layout);
+}
+
+public class AiSettingsTab : ISettingsTab
+{
+    public SettingType Type => SettingType.AI;
+
+    public void Build(RectTransform content, HorizontalOrVerticalLayoutGroup layout)
+    {
+        layout.childAlignment = TextAnchor.UpperCenter;
+
+        AnimatronicID[] ids = AiManager.AnimatronicIDs;
+        int perRow = Mathf.CeilToInt(ids.Length / 2f);
+
+        for (int i = 0; i < ids.Length; i += perRow)
+        {
+            RectTransform row = content.CreateUIObject($"Row {i / perRow}");
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 250;
+
+            var hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 5;
+            hlg.childAlignment = TextAnchor.UpperCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            for (int j = i; j < Math.Min(i + perRow, ids.Length); j++)
+                BuildAnimatronicField(row, ids[j]);
+        }
+    }
+
+    private static void BuildAnimatronicField(Transform parent, AnimatronicID id)
+    {
+        AnimatronicProfile profile = id.GetProfile();
+
+        RectTransform root = parent.CreateImage(id.ToString(), new Color(0.2f, 0.2f, 0.2f)).rectTransform;
+        LayoutElement le = root.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = 190;
+        le.preferredHeight = 250;
+
+        Text title = root.CreateText("Title", profile.DisplayName ?? id.ToString(), 25);
+        title.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(0, -50), new(0, 0));
+        title.alignment = TextAnchor.MiddleCenter;
+
+        Image icon = root.CreateImage("Icon");
+        icon.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(0, -200), new(0, -50));
+        icon.sprite = ResourceUtil.LoadEmbeddedSprite($"CustomNight.assets.{profile.IconName ?? id.ToString()}.png");
+
+        Button minus = root.CreateButton("Minus", "–", 28);
+        minus.image.color = Color.red;
+        minus.GetComponent<RectTransform>()
+            .SetAnchors(new(0, 1), new(0, 1), new(0, -250), new(50, -200));
+
+        Text value = root.CreateText("Value", "", 24);
+        value.alignment = TextAnchor.MiddleCenter;
+        value.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(50, -250), new(-50, -200));
+
+        Button plus = root.CreateButton("Plus", "+", 28);
+        plus.image.color = Color.green;
+        RectTransform plusRect = plus.GetComponent<RectTransform>();
+        plusRect.pivot = new(1, 1);
+        plusRect.SetAnchors(new(1, 1), new(1, 1), new(-50, -250), new(0, -200));
+
+        minus.AddHoldRepeat(held => Step(held, -1));
+        plus.AddHoldRepeat(held => Step(held, +1));
+        UpdateValue();
+        return;
+
+        void UpdateValue()
+        {
+            int v = NightSettings.GetAi(id);
+            value.text = v == -1 ? "Default" : v.ToString();
+        }
+
+        void Step(float heldTime, int dir)
+        {
+            int current = NightSettings.GetAi(id);
+            if ((current == profile.MaxAi && dir > 0) || (current == -1 && dir < 0)) return;
+
+            int step = (Input.GetKey(KeyCode.LeftShift) ? 5 : 1) << Math.Min((int)(heldTime / 0.5f), 6);
+            NightSettings.SetAi(id, Mathf.Clamp(current + dir * step, -1, profile.MaxAi));
+
+            UpdateValue();
+            CustomNightPanel.PlayBlip();
+            Check1987();
+        }
+    }
+
+    private static void Check1987()
+    {
+        if (NightSettings.GetAi(AnimatronicID.Freddy) == 1 &&
+            NightSettings.GetAi(AnimatronicID.Bonnie) == 9 &&
+            NightSettings.GetAi(AnimatronicID.Chica) == 8 &&
+            NightSettings.GetAi(AnimatronicID.Foxy) == 7)
+            NetworkManager.Singleton.SceneManager.LoadScene("CrashScreen", LoadSceneMode.Single);
+    }
+}
