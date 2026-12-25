@@ -75,9 +75,6 @@ public static class SettingsSync
             _lastClientCount = clientCount;
         }
         finally { writer.Dispose(); }
-        #if MELON
-            Melon<CustomNightCore>.Logger.Msg("SENT");
-        #endif
     }
 
     private static void Receive(ulong sender, FastBufferReader reader)
