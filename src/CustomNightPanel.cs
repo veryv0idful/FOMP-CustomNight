@@ -269,7 +269,7 @@ public class AiSpecialTab : ISpecialTab
         layout.childAlignment = TextAnchor.UpperCenter;
 
         AnimatronicID[] ids = AiManager.AnimatronicIDs;
-        int perRow = Mathf.CeilToInt(ids.Length / 2f) + 1;
+        int perRow = Mathf.CeilToInt(ids.Length / 2f);
 
         for (int i = 0; i < ids.Length; i += perRow)
         {
