@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using CustomNight.Util;
@@ -18,24 +19,24 @@ using static UiUtil;
 
 public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
 {
-    public static CustomNightPanel Instance { get; private set; }
+    private static CustomNightPanel Instance { get; set; }
 
-    public Transform RootTransform => RootCanvas.transform;
-    public Canvas RootCanvas { get; private set; }
+    private Transform RootTransform => RootCanvas.transform;
+    private Canvas RootCanvas { get; set; }
     
     private CanvasScaler _canvasScalar;
-    public Text TabTitle { get; private set; }
+    private Text TabTitle { get; set; }
 
-    [HideFromIl2Cpp]
-    public SettingType CurrentShownType { get; private set; } = SettingType.AI;
+    [HideFromIl2Cpp] private SettingType CurrentShownType { get; set; } = SettingType.AI;
 
     private bool Shown { get; set; }
-    public RectTransform Content { get; private set; }
+    private RectTransform Content { get; set; }
 
-    static private AudioClip _blip;
+    private static AudioClip _blip;
     private VerticalLayoutGroup _contentlayout;
 
-    private Dictionary<SettingType, ISettingsTab> _customTabs;
+    private Dictionary<SettingType, ISpecialTab> _customTabs;
+    
     private TextAnchor _defaultAlignment;
 
     public static void Init()
@@ -57,6 +58,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     {
         RootCanvas = gameObject.AddComponent<Canvas>();
         _canvasScalar = gameObject.AddComponent<CanvasScaler>();
+        gameObject.AddComponent<GraphicRaycaster>();
         
         RootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
         RootCanvas.sortingOrder = 666;
@@ -96,17 +98,16 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         TabTitle.rectTransform.SetAnchors(Vector2.zero, Vector2.one); 
         TabTitle.alignment = TextAnchor.MiddleCenter;
         
-        Button leftButton = titleBackGround.transform.CreateButton("Prev Button","<", 40);
+        Button leftButton = titleBackGround.transform.CreateButton("Prev Button","<");
                                                                   leftButton.GetComponent<RectTransform>().SetAnchors(new(0, 0), new(0, 1), new(10, 10), new(90, -10));
         leftButton.GetComponent<Image>().color = new(1, 1, 1, 0.2f);
 
-        Button rightButton = titleBackGround.transform.CreateButton("Next Button",">", 40);
+        Button rightButton = titleBackGround.transform.CreateButton("Next Button",">");
         rightButton.GetComponent<RectTransform>().SetAnchors(new(1, 0), new(1, 1), new(-90, 10), new(-10, -10));
         rightButton.GetComponent<Image>().color = new(1, 1, 1, 0.2f);
         
-        leftButton.AddHoldRepeat(HeldTime => SwitchTab(false));
-        rightButton.AddHoldRepeat(HeldTime => SwitchTab(true));
-        
+        leftButton.AddHoldRepeat(_ => SwitchTab(false));
+        rightButton.AddHoldRepeat(_ => SwitchTab(true));
     }
     
     public void SwitchTab(bool next)
@@ -122,21 +123,6 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         RefreshContent(); 
     }
     
-    [HideFromIl2Cpp]
-    private void BuildSettingsForType(SettingType tab)
-    {
-        _contentlayout.childForceExpandHeight = false;
-
-        foreach ((FieldInfo field, SettingAttribute attr) in CustomNightSettings.Settings)
-        {
-            if (attr.Type != tab) continue;
-
-            BuildField(Content.transform, attr.Name,
-                () => attr.Read(field, NightSettings),
-                v => attr.Write(field, NightSettings, v),
-                attr.Min, attr.Max, attr.Step, attr.IsToggle(field));
-        }
-    }
 
     public void RefreshContent()
     {
@@ -144,15 +130,72 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         _contentlayout.childForceExpandHeight = false;
         _contentlayout.childAlignment = _defaultAlignment;
 
-        if (_customTabs.TryGetValue(CurrentShownType, out ISettingsTab tab))
+        if (_customTabs.TryGetValue(CurrentShownType, out ISpecialTab tab))
             tab.Build(Content, _contentlayout);
         else
-            BuildSettingsForType(CurrentShownType);
+            GenericTypeTab.Build(Content,CurrentShownType);
+    }
+
+    private void Update()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (sceneName != "Lobby" || MultiplayerManager.Instance?.IsHost != true) Shown = false;
+        RootCanvas.enabled = Shown;
+        
+        
+        if (Input.GetKeyDown(KeyCode.Delete) && Shown)
+        {
+            ResetNightSettings();
+            RefreshContent();
+        }
+
+        
+        if (Input.GetKeyDown(KeyCode.F2) && sceneName == "Lobby")
+        {
+            Shown = !Shown;
+            if (Shown) RefreshContent();
+        }
+    }
+    
+    public static void PlayBlip()
+    {
+        if (_blip == null)
+            _blip = ResourceUtil.GetEmbeddedAudioClip("CustomNight.assets.blip.wav", "BLIP");
+        _blip.PlayAudioClip();
+    }
+
+    private void Awake()
+    {
+        BuildUI();
+
+        _defaultAlignment = _contentlayout.childAlignment;
+
+        _customTabs = typeof(ISpecialTab).Assembly.GetTypes()
+            .Where(t => typeof(ISpecialTab).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface)
+            .Select(t => (ISpecialTab)Activator.CreateInstance(t))
+            .ToDictionary(tab => tab!.Type);
     }
 
 
+}
 
-    public static void BuildField(Transform parent, string name, Func<float> get, Action<float> set,
+public static class GenericTypeTab
+{
+
+    public static void Build(RectTransform content, SettingType type)
+    {
+        foreach ((FieldInfo field, SettingAttribute attr) in CustomNightSettings.Settings)
+        {
+            if (attr.Type != type) continue;
+
+            BuildField(content, attr.Name,
+                () => attr.Read(field, NightSettings),
+                v => attr.Write(field, NightSettings, v),
+                attr.Min, attr.Max, attr.Step, attr.IsToggle(field));
+        }
+    }
+
+     private static void BuildField(Transform parent, string name, Func<float> get, Action<float> set,
         float min, float max, float increment, bool isBool = false, float rowHeight = 40)
     {
         RectTransform row = parent.CreateUIObject(name + " Row");
@@ -183,17 +226,17 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         void UpdateValue()
         {
             float v = get();
-            value.text = isBool ? (v == 1 ? "True" : "False") : v == -1 ? "Default" : v.ToString("0.##");
+            value.text = isBool ? (v > 0 ? "True" : "False") : v < 0 ? "Default" : v.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
-        minus.AddHoldRepeat(HeldTime => Step( HeldTime,-1));
-        plus.AddHoldRepeat(HeldTime => Step(HeldTime,+1));
+        minus.AddHoldRepeat(heldTime => Step( heldTime,-1));
+        plus.AddHoldRepeat(heldTime => Step(heldTime,+1));
         UpdateValue();
         return;
 
         void Step(float heldTime, int dir)
         {
-            if ((get() == max && dir > 0) || (get() == min && dir < 0)) return;
+            if ((Mathf.Approximately(get(), max) && dir > 0) || (Mathf.Approximately(get(), min) && dir < 0)) return;
             int holdMultiplier = 1 << Math.Min((int)(heldTime / 0.5f), 6);
             float baseStep = Input.GetKey(KeyCode.LeftShift) ? increment * 5 : increment;
             float step = baseStep * holdMultiplier;
@@ -201,62 +244,18 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
             set(Mathf.Clamp(get() + dir * step, min, max));
             UpdateValue();
 
-            PlayBlip();
+            CustomNightPanel.PlayBlip();
         }
     }
-
-    private void Update()
-    {
-        string SceneName = SceneManager.GetActiveScene().name;
-        if (SceneName != "Lobby" || MultiplayerManager.Instance?.IsHost != true) Shown = false;
-        RootCanvas.enabled = Shown;
-        
-        
-        if (Input.GetKeyDown(KeyCode.Delete) && Shown)
-        {
-            ResetNightSettings();
-            RefreshContent();
-        }
-
-        
-        if (Input.GetKeyDown(KeyCode.F2) && SceneName == "Lobby")
-        {
-            Shown = !Shown;
-            if (Shown) RefreshContent();
-        }
-    }
-    
-    public static void PlayBlip()
-    {
-        if (_blip == null)
-            _blip = ResourceUtil.GetEmbeddedAudioClip("CustomNight.assets.blip.wav", "BLIP");
-        _blip.PlayAudioClip();
-    }
-
-    private void Awake()
-    {
-        BuildUI();
-
-        _defaultAlignment = _contentlayout.childAlignment;
-
-        _customTabs = typeof(ISettingsTab).Assembly.GetTypes()
-            .Where(t => typeof(ISettingsTab).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface)
-            .Select(t => (ISettingsTab)Activator.CreateInstance(t))
-            .ToDictionary<ISettingsTab, SettingType>(tab => tab.Type);
-    }
-
-
 }
 
-
-
-public interface ISettingsTab
+public interface ISpecialTab
 {
     SettingType Type { get; }
     void Build(RectTransform content, HorizontalOrVerticalLayoutGroup layout);
 }
 
-public class AiSettingsTab : ISettingsTab
+public class AiSpecialTab : ISpecialTab
 {
     public SettingType Type => SettingType.AI;
 
@@ -351,3 +350,4 @@ public class AiSettingsTab : ISettingsTab
             NetworkManager.Singleton.SceneManager.LoadScene("CrashScreen", LoadSceneMode.Single);
     }
 }
+

@@ -1,7 +1,9 @@
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using CompressionLevel = System.IO.Compression.CompressionLevel;
 
 namespace CustomNight;
 
@@ -67,7 +69,16 @@ public sealed partial class CustomNightSettings
     public int GetAi(AnimatronicID animid) => SelectedAiLevels[(int)animid];
     public void SetAi(AnimatronicID animid, int ai) => SelectedAiLevels[(int)animid] = ai;
 
-    private static string SavePath => Path.Combine(AppContext.BaseDirectory, "customnight.json");
+    private static byte[] Scramble(byte[] data)
+    {
+        byte[] key = [.. "CN"u8];
+        byte[] result = new byte[data.Length];
+        for (int i = 0; i < data.Length; i++)
+            result[i] = (byte)(data[i] ^ key[i % key.Length]);
+        return result;
+    }
+
+    private static string SavePath => Path.Combine(AppContext.BaseDirectory, "customnight.save");
 
     private static readonly JsonSerializerOptions SaveOptions = new()
     {
@@ -75,18 +86,26 @@ public sealed partial class CustomNightSettings
         WriteIndented = true
     };
 
-    public void Save() => File.WriteAllText(SavePath, JsonSerializer.Serialize(this, SaveOptions));
+    public void Save()
+    {
+        using MemoryStream buffer = new();
+        using (GZipStream gzip = new(buffer, CompressionLevel.Optimal))
+            JsonSerializer.Serialize(gzip, this, SaveOptions);
+
+        File.WriteAllBytes(SavePath, Scramble(buffer.ToArray()));
+    }
 
     public static CustomNightSettings Load()
     {
         try
         {
-            if (!File.Exists(SavePath)) return new();
-            return JsonSerializer.Deserialize<CustomNightSettings>(File.ReadAllText(SavePath), SaveOptions) ??
-                   new CustomNightSettings();
+            using MemoryStream buffer = new(Scramble(File.ReadAllBytes(SavePath)));
+            using GZipStream gzip = new(buffer, CompressionMode.Decompress);
+            return JsonSerializer.Deserialize<CustomNightSettings>(gzip, SaveOptions) ?? new();
         }
-        catch
+        catch (Exception e)
         {
+            Debug.LogWarning($"Failed to load settings: {e}");
             return new();
         }
     }
