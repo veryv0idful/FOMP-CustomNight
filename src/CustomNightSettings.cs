@@ -80,7 +80,6 @@ public sealed partial class CustomNightSettings
     {
         IncludeFields = true,
         WriteIndented = false,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault
     };
 
     public void Save()
