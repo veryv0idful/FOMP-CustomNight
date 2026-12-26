@@ -79,8 +79,12 @@
       <HintPath>$(MELONLOADER)/Il2CppAssemblies/Unity.Services.Lobbies.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Unity.Collections">
+      <HintPath>$(MELONLOADER)/Il2CppAssemblies/Unity.Collections.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
-
+  
 
   <ItemGroup Condition="'$(Configuration)'=='BEPIN'">
     <Reference Include="BepInEx.Core">
@@ -152,6 +156,10 @@
     </Reference>
     <Reference Include="Unity.Services.Lobbies.dll">
       <HintPath>$(BEPINEX)/interop/Unity.Services.Lobbies.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.Collections">
+      <HintPath>$(BEPINEX)/interop/Unity.Collections.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

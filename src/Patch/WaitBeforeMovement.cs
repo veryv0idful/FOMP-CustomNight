@@ -36,6 +36,7 @@ public static class WaitBeforeMovingPatch
                 if (NightSettings.GetAi(animId) != -1)
                 {
                     waitTime = animProfile.GetCooldown(NightSettings.GetAi(animId));
+                    animatronic.currentMovementWaitTime.Value = waitTime;
                 }
                 
                 if (waitTime > 2f)

@@ -14,6 +14,8 @@ public sealed partial class CustomNightSettings{
     
     public int[] SelectedAiLevels = [.. Enumerable.Repeat(-1, AiManager.AnimatronicIDs.Length)];
 
+    public PresetId Preset = PresetId.Custom;
+
     [Setting(Panel.General, "Night minutes", 1, 360)]
     public float NightTime = 6;
     
@@ -21,7 +23,7 @@ public sealed partial class CustomNightSettings{
     public float StartingPower = 100;
 
     [Setting(Panel.General, "Max power", 0, 10000, 5)]
-    public float MaxPower = 100;
+    public float MaxPower = 110;
 
     [Setting(Panel.General, "Starting generator reserve", 0, 10000, 5)]
     public float StartingReserveEnergy;
@@ -64,6 +66,14 @@ public sealed partial class CustomNightSettings
     
     public int GetAi(AnimatronicID animid) => SelectedAiLevels[(int)animid];
     public void SetAi(AnimatronicID animid, int ai) => SelectedAiLevels[(int)animid] = ai;
+    
+    public int this[AnimatronicID id]
+    {
+        get => GetAi(id);
+        set => SetAi(id, value);
+    }
+    
+    
 
     private static byte[] Scramble(byte[] data)
     {

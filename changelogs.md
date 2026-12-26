@@ -10,3 +10,4 @@
 - Added back maintenance and Keypad ai (It will only have an effect if backstage/office has the mod installed)
 - Added a presets tab
 - Going to menu now saves if you were host
+- Added challenge presets

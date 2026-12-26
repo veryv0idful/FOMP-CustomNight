@@ -228,7 +228,7 @@ public static class GenericTypeTab
 
         UpdateValue();
 
-        if (!IsHost) return;
+        if (!CanEditSettings) return;
 
         Button minus = row.CreateButton("Minus", "–", 28);
         minus.image.color = Color.red;
@@ -314,7 +314,7 @@ public class AiSpecialTab : ISpecialTab
 
         UpdateValue();
 
-        if (!IsHost) return;
+        if (!CanEditSettings) return;
 
         Button minus = root.CreateButton("Minus", "–", 28);
         minus.image.color = Color.red;
@@ -385,24 +385,28 @@ public class PresetsTab : ISpecialTab
             status.text = "Copied to clipboard";
         }));
 
-        if (!IsHost) return;
-
-        Button paste = row.CreateButton("Paste", "Paste code", 26).SetSize(250, 60);
-        paste.image.color = new(1, 1, 1, 0.2f);
-        paste.onClick.AddListener(new Action(() =>
+        if (CanEditSettings)
         {
-            CustomNightPanel.PlayBlip();
-            status.text = Import() ? "Settings were loaded from clipboard" : "Clipboard has no valid code";
-        }));
 
-        Button reset = row.CreateButton("Reset", "Reset settings", 26).SetSize(250, 60);
-        reset.image.color = new(1, 1, 1, 0.2f);
-        reset.onClick.AddListener(new Action(() =>
-        {
-            CustomNightPanel.PlayBlip();
-            ResetNightSettings();
-            status.text = "Settings were reset";
-        }));
+            Button paste = row.CreateButton("Paste", "Paste code", 26).SetSize(250, 60);
+            paste.image.color = new(1, 1, 1, 0.2f);
+            paste.onClick.AddListener(new Action(() =>
+            {
+                CustomNightPanel.PlayBlip();
+                status.text = Import() ? "Settings were loaded from clipboard" : "Clipboard has no valid code";
+            }));
+
+            Button reset = row.CreateButton("Reset", "Reset settings", 26).SetSize(250, 60);
+            reset.image.color = new(1, 1, 1, 0.2f);
+            reset.onClick.AddListener(new Action(() =>
+            {
+                CustomNightPanel.PlayBlip();
+                ResetNightSettings();
+                status.text = "Settings were reset";
+            }));
+        }
+
+        BuildPresetSelector(content);
     }
 
     private static void Export()
@@ -417,6 +421,7 @@ public class PresetsTab : ISpecialTab
         {
             byte[] bytes = Convert.FromBase64String(GUIUtility.systemCopyBuffer.Trim());
             NightSettingsFromJson(Encoding.UTF8.GetString(bytes));
+            NightSettings.Preset = PresetId.Custom;
             return true;
         }
         catch (Exception e)
@@ -424,5 +429,47 @@ public class PresetsTab : ISpecialTab
             Debug.LogWarning($"Invalid preset code: {e.Message}");
             return false;
         }
+    }
+    
+    private static void BuildPresetSelector(RectTransform content)
+    {
+        Text heading = content.CreateText("Preset title", "Choose challenge preset", 28).SetSize(height: 50);
+        heading.alignment = TextAnchor.MiddleCenter;
+        
+        RectTransform row = content.CreateUIObject("Preset selector").SetSize(height: 60);
+
+        Text label = row.CreateText("Preset name", CurrentPreset.ToString(), 30);
+        label.alignment = TextAnchor.MiddleCenter;
+        label.rectTransform.SetAnchors(Vector2.zero, Vector2.one, new(90, 0), new(-90, 0));
+        
+        if (Presets.WasBeaten(CurrentPreset))
+            label.color = new(0, 1, 0, 0.2f);
+        else 
+            label.color = new(1, 1, 0, 0.2f);
+        
+        if (!IsHost) return;
+        
+        AddArrow(row, "<", -1)
+            .SetAnchors(new(0.5f, 0), new(0.5f, 1), new(-230, 0), new(-150, 0));
+
+        AddArrow(row, ">", 1)
+            .SetAnchors(new(0.5f, 0), new(0.5f, 1), new(150, 0), new(230, 0));
+    }
+
+    private static RectTransform AddArrow(RectTransform row, string content, int direction)
+    {
+        Button button = row.CreateButton(content, content);
+        button.image.color = new(1, 1, 1, 0.2f);
+        button.onClick.AddListener(new Action(() =>
+        {
+            int count = Enum.GetValues(typeof(PresetId)).Length;
+            int next = ((int)CurrentPreset + direction + count) % count;
+
+            SelectPreset((PresetId)next);
+            CustomNightPanel.PlayBlip();
+            CustomNightPanel.Instance.RefreshContent();
+        }));
+
+        return button.GetComponent<RectTransform>();
     }
 }

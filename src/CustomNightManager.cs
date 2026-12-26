@@ -19,6 +19,12 @@ public static class CustomNightManager
   
   private static bool _wasHost;
 
+  public static PresetId CurrentPreset => NightSettings.Preset;
+
+  public static bool CanEditSettings => IsHost && CurrentPreset == PresetId.Custom;
+
+
+
 
   internal static IEnumerator OnGameStart()
   {
@@ -30,8 +36,8 @@ public static class CustomNightManager
 
     SetNightProperties();
   }
-
-
+  
+  
   internal static void SceneLoaded(string name)
   {
     if (name == "Lobby")
@@ -95,11 +101,26 @@ public static class CustomNightManager
     }
   }
 
-  public static void ResetNightSettings() => NightSettings = new();
+  public static void ResetNightSettings()
+  {
+    NightSettings = new();
+  }
+
   
+  public static void SelectPreset(PresetId id)
+  {
+    if (CurrentPreset == PresetId.Custom) NightSettings.Save();
+
+    NightSettings = id == PresetId.Custom ? CustomNightSettings.Load() : Presets.All[id]();
+    NightSettings.Preset = id;
+  }
   
-  public static void NightSettingsFromJson(string json) => NightSettings = JsonSerializer.Deserialize<CustomNightSettings>(json, CustomNightSettings.SaveOptions);
-  
+
+  public static void NightSettingsFromJson(string json)
+  {
+    NightSettings = JsonSerializer.Deserialize<CustomNightSettings>(json, CustomNightSettings.SaveOptions);
+  }
+
   private static void DebugLogs()
   {
 #if MELON
