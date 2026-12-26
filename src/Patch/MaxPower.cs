@@ -5,58 +5,53 @@ namespace CustomNight.Patch;
 
 using static CustomNightManager; 
 
-[HarmonyPatch(typeof(PlayerBehaviour), nameof(PlayerBehaviour.ManagePower))]
-public static class ManagePowerPatch
+[HarmonyPatch(typeof(PlayerBehaviour), nameof(PlayerBehaviour.ManagePowerDrainage))]
+public static class ManagePowerDrainagePatch
 {
     private static bool Prefix(PlayerBehaviour __instance)
     {
-        if (!IsPlayingAsHost) return true;
+        if (!__instance.IsServer) return true;
+
         bool isPoweredOn = __instance.isPlayerPoweredOn?.Value ?? false;
         bool isAlive = __instance.isPlayerAlive?.Value ?? false;
-
         if (!isPoweredOn || !isAlive) return false;
-        
 
         __instance.UpdatePowerUsage();
 
-        float power = __instance.server_currentPower;
         float usageRate = __instance.currentPowerUsage?.Value ?? 1f;
-
-        power -= usageRate * Time.deltaTime * 0.14285715f;
-
-        if (power > NightSettings.MaxPower) power = NightSettings.MaxPower;
-
+        float power = __instance.server_currentPower - usageRate * Time.deltaTime * 0.14285715f;
+        power = Mathf.Clamp(power, 0f, NightSettings.MaxPower);
         __instance.server_currentPower = power;
 
-        if (power <= 0.0f)
+        if (power <= 0f)
         {
             __instance.isPlayerPoweredOn.Value = false;
-            __instance.server_currentPower = 0.0f;
-
+            __instance.server_currentPower = 0f;
 
             GameManager.Instance.OnPlayerPowerDownServerRpc(__instance.playerRole);
             PurpleGuy.Instance.OnPlayerPowerDownServerRpc(__instance.playerRole);
         }
-        
-        __instance.powerSyncTimer -= Time.deltaTime;
-        
-        if (__instance.powerSyncTimer <= 0f)
-        {
-            __instance.powerSyncTimer = 0.2f;
-
-            float powerForSync = __instance.server_currentPower;
-               
-
-            float normalized = NightSettings.MaxPower > 0 ? Mathf.Clamp01(powerForSync / NightSettings.MaxPower) : 0;
-            byte quantizedByte = (byte)Mathf.RoundToInt(normalized * 255f);
-
-            if (__instance.currentPowerByte.Value != quantizedByte)
-            {
-                __instance.currentPowerByte.Value = quantizedByte;
-            }
-        }
 
         return false;
+    }
+}
+
+[HarmonyPatch(typeof(PlayerBehaviour), nameof(PlayerBehaviour.HandlePlayerUpdate))]
+public static class HandlePlayerUpdateByteSyncPatch
+{
+    private static void Postfix(PlayerBehaviour __instance)
+    {
+        if (!__instance.IsServer) return;
+        if (__instance.currentPowerByte == null) return;
+
+        float maxPower = NightSettings.MaxPower;
+        float normalized = maxPower > 0f ? Mathf.Clamp01(__instance.server_currentPower / maxPower) : 0f;
+        byte quantizedByte = (byte)Mathf.RoundToInt(normalized * 255f);
+
+        if (__instance.currentPowerByte.Value != quantizedByte)
+        {
+            __instance.currentPowerByte.Value = quantizedByte;
+        }
     }
 }
 

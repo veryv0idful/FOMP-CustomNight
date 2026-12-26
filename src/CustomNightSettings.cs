@@ -23,7 +23,7 @@ public sealed partial class CustomNightSettings{
     public float StartingPower = 100;
 
     [Setting(Panel.General, "Max power", 0, 10000, 5)]
-    public float MaxPower = 110;
+    public float MaxPower = 125;
 
     [Setting(Panel.General, "Starting generator reserve", 0, 10000, 5)]
     public float StartingReserveEnergy;
@@ -100,6 +100,8 @@ public sealed partial class CustomNightSettings
 
     public void Save()
     {
+        if (Preset != PresetId.Custom) return;
+        
         using MemoryStream buffer = new();
         using (GZipStream gzip = new(buffer, CompressionLevel.Optimal))
             JsonSerializer.Serialize(gzip, this, SaveOptions);
