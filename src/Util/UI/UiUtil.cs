@@ -1,4 +1,5 @@
 using System.Linq;
+using Il2CppTMPro;
 using UnityEngine.UI;
 
 namespace CustomNight.Util.UI;
@@ -23,19 +24,22 @@ public static class UiUtil
     public static Button CreateButton(this Transform parent, string name,string content = "",int contentFontsSize = 40)
     {
         GameObject go = CreateImage(parent, name).gameObject;
-        Text text = go.transform.CreateText("content",content,contentFontsSize);
-        text.alignment = TextAnchor.MiddleCenter;
+        TextMeshProUGUI text = go.transform.CreateText("content",content,fontSize: contentFontsSize);
+        text.alignment = TextAlignmentOptions.Center;
         text.rectTransform.SetAnchors(Vector2.zero, Vector2.one);
         
         return go.AddComponent<Button>();
     }
     
 
-    public static Text CreateText(this Transform parent, string name, string value, int fontSize = 14)
+    public static TextMeshProUGUI CreateText(this Transform parent, string name, string value, int fontSize = 14)
     {
-        GameObject go = CreateUIObject(parent, name).gameObject;
-        Text text = go.AddComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        GameObject go = parent.CreateUIObject(name).gameObject;
+        TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
+
+        text.font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>()
+            .FirstOrDefault(f => f.name.StartsWith("VCR_OSD_MONO_1"));;
+
         text.text = value;
         text.fontSize = fontSize;
         text.color = Color.white;

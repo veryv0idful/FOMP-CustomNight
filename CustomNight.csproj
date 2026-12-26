@@ -83,6 +83,10 @@
       <HintPath>$(MELONLOADER)/Il2CppAssemblies/Unity.Collections.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(MELONLOADER)/Il2CppAssemblies/Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
   
 
@@ -160,6 +164,10 @@
     </Reference>
     <Reference Include="Unity.Collections">
       <HintPath>$(BEPINEX)/interop/Unity.Collections.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(BEPINEX)/interop/Unity.TextMeshPro.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

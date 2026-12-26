@@ -7,6 +7,7 @@ using System.Text.Json;
 using CustomNight.Util;
 using CustomNight.Util.UI;
 using Il2CppInterop.Runtime.Attributes;
+using Il2CppTMPro;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -36,7 +37,7 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
     private Canvas RootCanvas { get; set; }
     
     private CanvasScaler _canvasScalar;
-    private Text TabTitle { get; set; }
+    private TextMeshProUGUI TabTitle { get; set; }
 
     [HideFromIl2Cpp] private Panel CurrentShownType { get; set; } = Panel.AI;
 
@@ -108,9 +109,9 @@ public class CustomNightPanel(IntPtr handle) : MonoBehaviour(handle)
         titleBackGround.rectTransform.pivot = new(0.5f, 1);
         titleBackGround.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(10, -100), new(-10, -10));
 
-        TabTitle = titleBackGround.transform.CreateText("Tab Title", CurrentShownType.ToString(),48);
+        TabTitle = titleBackGround.transform.CreateText("Tab Title", CurrentShownType.ToString(),fontSize: 48);
         TabTitle.rectTransform.SetAnchors(Vector2.zero, Vector2.one); 
-        TabTitle.alignment = TextAnchor.MiddleCenter;
+        TabTitle.alignment = TextAlignmentOptions.Center;
         
         Button leftButton = titleBackGround.transform.CreateButton("Prev Button","<");
                                                                   leftButton.GetComponent<RectTransform>().SetAnchors(new(0, 0), new(0, 1), new(10, 10), new(90, -10));
@@ -217,13 +218,13 @@ public static class GenericTypeTab
         RectTransform row = parent.CreateUIObject(name + " Row");
         row.gameObject.AddComponent<LayoutElement>().preferredHeight = rowHeight;
 
-        Text label = row.CreateText("Label", name, 24);
-        label.alignment = TextAnchor.MiddleLeft;
+        TextMeshProUGUI label = row.CreateText("Label", name, fontSize: 24);
+        label.alignment = TextAlignmentOptions.MidlineLeft;
         label.rectTransform.SetAnchors(new(0, 0), new(1, 1));
         label.raycastTarget = false;
 
-        Text value = row.CreateText("Value", "", 24);
-        value.alignment = TextAnchor.MiddleCenter;
+        TextMeshProUGUI value = row.CreateText("Value", "", fontSize: 24);
+        value.alignment = TextAlignmentOptions.Center;
         value.rectTransform.SetAnchors(new(1, 0), new(1, 1), new(-140, 0), new(-60, 0));
 
         UpdateValue();
@@ -300,16 +301,16 @@ public class AiSpecialTab : ISpecialTab
         le.preferredWidth = 190;
         le.preferredHeight = 250;
 
-        Text title = root.CreateText("Title", profile.DisplayName ?? id.ToString(), 25);
+        TextMeshProUGUI title = root.CreateText("Title", profile.DisplayName ?? id.ToString(), fontSize: 25);
         title.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(0, -50), new(0, 0));
-        title.alignment = TextAnchor.MiddleCenter;
+        title.alignment = TextAlignmentOptions.Center;
 
         Image icon = root.CreateImage("Icon");
         icon.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(0, -200), new(0, -50));
         icon.sprite = ResourceUtil.LoadEmbeddedSprite($"CustomNight.assets.{profile.IconName ?? id.ToString()}.png");
 
-        Text value = root.CreateText("Value", "", 24);
-        value.alignment = TextAnchor.MiddleCenter;
+        TextMeshProUGUI value = root.CreateText("Value", "", fontSize: 20);
+        value.alignment = TextAlignmentOptions.Center;
         value.rectTransform.SetAnchors(new(0, 1), new(1, 1), new(50, -250), new(-50, -200));
 
         UpdateValue();
@@ -368,13 +369,13 @@ public class PresetsTab : ISpecialTab
 
     public void Build(RectTransform content, HorizontalOrVerticalLayoutGroup layout)
     {
-        Text title = content.CreateText("Title", "Share your night settings as a code", 28).SetSize(height: 50);
-        title.alignment = TextAnchor.MiddleCenter;
+        TextMeshProUGUI title = content.CreateText("Title", "Share your night settings", fontSize: 28).SetSize(height: 50);
+        title.alignment = TextAlignmentOptions.Center;
 
         RectTransform row = content.CreateRow("Preset buttons", 60, 10);
 
-        Text status = content.CreateText("Status", "", 22).SetSize(height: 50);
-        status.alignment = TextAnchor.MiddleCenter;
+        TextMeshProUGUI status = content.CreateText("Status", "", fontSize: 22).SetSize(height: 50);
+        status.alignment = TextAlignmentOptions.Center;
 
         Button copy = row.CreateButton("Copy", "Copy code", 26).SetSize(250, 60);
         copy.image.color = new(1, 1, 1, 0.2f);
@@ -433,13 +434,13 @@ public class PresetsTab : ISpecialTab
     
     private static void BuildPresetSelector(RectTransform content)
     {
-        Text heading = content.CreateText("Preset title", "Choose challenge preset", 28).SetSize(height: 50);
-        heading.alignment = TextAnchor.MiddleCenter;
+        TextMeshProUGUI heading = content.CreateText("Preset title", "Choose challenge preset", fontSize: 28).SetSize(height: 50);
+        heading.alignment = TextAlignmentOptions.Center;
         
         RectTransform row = content.CreateUIObject("Preset selector").SetSize(height: 60);
 
-        Text label = row.CreateText("Preset name", CurrentPreset.ToString(), 30);
-        label.alignment = TextAnchor.MiddleCenter;
+        TextMeshProUGUI label = row.CreateText("Preset name", CurrentPreset.ToString(), fontSize: 30);
+        label.alignment = TextAlignmentOptions.Center;
         label.rectTransform.SetAnchors(Vector2.zero, Vector2.one, new(90, 0), new(-90, 0));
         
         if (Presets.WasBeaten(CurrentPreset))
