@@ -8,7 +8,11 @@
 - Added the ability to view host's night settings if they have the mod installed
 - Made joining/hosting a lobby load the custom night save data
 - Added back maintenance and Keypad ai (It will only have an effect if backstage/office has the mod installed)
-- Added a presets tab
 - Going to menu now saves if you were host
+- Added a presets tab
+  - You can share customs presets with copying and pasting or choose one of the built in challenges
 - Added challenge presets
+  - Night7plus (harder night 7) 
+  - DontForgetWindFreddy (those who know)
 - Added max freddy wind
+- Added Freddy move wind reset
