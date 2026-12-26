@@ -11,3 +11,4 @@
 - Added a presets tab
 - Going to menu now saves if you were host
 - Added challenge presets
+- Added max freddy wind

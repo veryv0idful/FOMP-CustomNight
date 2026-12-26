@@ -49,6 +49,9 @@ public sealed partial class CustomNightSettings{
     [Setting(Panel.Animatronic, "Freddy unwind rate", 0, 10, 0.01f)]
     public float UnWindRate = 0.06f;
     
+    [Setting(Panel.Animatronic, "Max freddy music wind",0f,1f,0.1f) ]
+    public float MaxWind = 1f;
+    
     [Setting(Panel.Animatronic, "Alternative freddy movement")]
     public bool AlternativeFreddy;
     
