@@ -14,5 +14,6 @@
 - Added challenge presets
   - Night7plus (harder night 7) 
   - DontForgetWindFreddy (those who know)
+  - Wordle hell
 - Added max freddy wind
 - Added Freddy move wind reset
