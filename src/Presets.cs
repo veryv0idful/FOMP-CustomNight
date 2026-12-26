@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 namespace CustomNight;
 
-public enum PresetId { Custom, Night7plus }
+public enum PresetId { Custom, Night7plus,DontForgetWindFreddy }
 
 public static class Presets
 {
@@ -20,8 +20,23 @@ public static class Presets
 
             NightTime = 7,
             DisableWordle = true,
-            AlternativeFreddy = true,
             MaxChargeTime = 12
+        },
+        [PresetId.DontForgetWindFreddy] = () => new()
+        {
+            [AnimatronicID.Bonnie] = 40,
+            [AnimatronicID.Chica] = 40,
+            [AnimatronicID.Freddy] = 100,
+            [AnimatronicID.Foxy] = 40,
+            [AnimatronicID.Golden] = 40,
+            [AnimatronicID.Zap] = 20,
+            [AnimatronicID.Keypad] = 30,
+            [AnimatronicID.Maintenance] = 30,
+
+            AlternativeFreddy = true,
+            UnWindRate = 0.3f,
+            WindRate = 0.4f,
+            MaxChargeTime = 7
         },
     };
 
