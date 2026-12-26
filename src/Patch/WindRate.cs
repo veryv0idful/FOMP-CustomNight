@@ -25,21 +25,20 @@ public static class GlobalCameraSystem_ManageFreddyMusicWind_Patch
         float currentWind = __instance.server_FreddyWind;
         int windingCount = windingPlayers.Count;
 
-        if (__instance.server_FreddyWind < CustomNightManager.NightSettings.MaxWind)
+
+        if (windingCount > 0 && __instance.server_FreddyWind < CustomNightManager.NightSettings.MaxWind)
         {
-            if (windingCount > 0)
-            {
-                __instance.server_FreddyWind = currentWind +
-                                               deltaTime * windingCount *
-                                               GlobalCameraSystem.Instance.IndividualFreddyWindRate;
-                AnimatronicManager.Instance.freddy.hasBeenWoundAtLeastOnce.Value = true;
-            }
-            else
-            {
-                __instance.server_FreddyWind =
-                    currentWind - deltaTime * GlobalCameraSystem.Instance.IndividualFreddyUnwindRate;
-            }
+            __instance.server_FreddyWind = currentWind +
+                                           deltaTime * windingCount *
+                                           GlobalCameraSystem.Instance.IndividualFreddyWindRate;
+            AnimatronicManager.Instance.freddy.hasBeenWoundAtLeastOnce.Value = true;
         }
+        else if(windingCount <= 0)
+        {
+            __instance.server_FreddyWind =
+                currentWind - deltaTime * GlobalCameraSystem.Instance.IndividualFreddyUnwindRate;
+        }
+        
 
         __instance.server_FreddyWind = Mathf.Clamp01(__instance.server_FreddyWind);
 

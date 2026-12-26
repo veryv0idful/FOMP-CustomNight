@@ -20,13 +20,23 @@ public static class WaitBeforeMovingPatch
         {
             case 0:
             {
-                __instance.__1__state = -1;
 
                 if (!animatronic.IsServer)
                 {
+                    __instance.__1__state = -1;
                     __result = false;
                     return false;
                 }
+
+                if (!GracePeriodPassed)
+                {
+                    __instance.__2__current = null;
+                    __result = true;
+                    return false;
+                }
+                
+                __instance.__1__state = -1;
+
 
                 AnimatronicID animId = animatronic.GetId();
                 AnimatronicProfile animProfile = animId.GetProfile();
@@ -45,7 +55,6 @@ public static class WaitBeforeMovingPatch
                     __instance.waitTime = waitTime;
                 }
                 
-                if (!GracePeriodPassed) waitTime = Mathf.Max(animProfile.GetMaxCooldown(NightSettings.GetAi(animId)), NightSettings.GracePeriod);
 
                 AnimatronicManager mgr = AnimatronicManager.Instance;
 

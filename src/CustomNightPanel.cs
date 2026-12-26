@@ -451,10 +451,10 @@ public class PresetsTab : ISpecialTab
         if (!IsHost) return;
         
         AddArrow(row, "<", -1)
-            .SetAnchors(new(0.5f, 0), new(0.5f, 1), new(-230, 0), new(-150, 0));
+            .SetAnchors(new(0.5f, 0), new(0.5f, 1), new(-280, 0), new(-200, 0));
 
         AddArrow(row, ">", 1)
-            .SetAnchors(new(0.5f, 0), new(0.5f, 1), new(150, 0), new(230, 0));
+            .SetAnchors(new(0.5f, 0), new(0.5f, 1), new(200, 0), new(280, 0));
     }
 
     private static RectTransform AddArrow(RectTransform row, string content, int direction)
