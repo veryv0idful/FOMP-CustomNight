@@ -36,7 +36,8 @@ public static class Presets
             AlternativeFreddy = true,
             UnWindRate = 0.3f,
             WindRate = 0.4f,
-            MaxChargeTime = 7
+            MaxChargeTime = 7,
+            FreddyMoveResetWind = 0f,
         },
     };
 

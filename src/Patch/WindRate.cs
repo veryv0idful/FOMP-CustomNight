@@ -26,21 +26,20 @@ public static class GlobalCameraSystem_ManageFreddyMusicWind_Patch
         int windingCount = windingPlayers.Count;
 
 
-        if (windingCount > 0 && __instance.server_FreddyWind < CustomNightManager.NightSettings.MaxWind)
+        switch (windingCount)
         {
-            __instance.server_FreddyWind = currentWind +
-                                           deltaTime * windingCount *
-                                           GlobalCameraSystem.Instance.IndividualFreddyWindRate;
-            AnimatronicManager.Instance.freddy.hasBeenWoundAtLeastOnce.Value = true;
-        }
-        else if(windingCount <= 0)
-        {
-            __instance.server_FreddyWind =
-                currentWind - deltaTime * GlobalCameraSystem.Instance.IndividualFreddyUnwindRate;
+            case > 0:
+                __instance.server_FreddyWind = currentWind + deltaTime * windingCount * GlobalCameraSystem.Instance.IndividualFreddyWindRate;
+                AnimatronicManager.Instance.freddy.hasBeenWoundAtLeastOnce.Value = true;
+                break;
+            case <= 0:
+                __instance.server_FreddyWind =
+                    currentWind - deltaTime * GlobalCameraSystem.Instance.IndividualFreddyUnwindRate;
+                break;
         }
         
 
-        __instance.server_FreddyWind = Mathf.Clamp01(__instance.server_FreddyWind);
+        __instance.server_FreddyWind = Mathf.Min(Mathf.Clamp01(__instance.server_FreddyWind),CustomNightManager.NightSettings.MaxWind);
 
         __instance.freddyWindUpdate += deltaTime;
         if (__instance.freddyWindUpdate > 0.1f)
@@ -54,6 +53,18 @@ public static class GlobalCameraSystem_ManageFreddyMusicWind_Patch
     }
 }
 
+
+[HarmonyPatch(typeof(GlobalCameraSystem), nameof(GlobalCameraSystem.ResetWind))]
+public static class ResetWindPatch
+{
+    [HarmonyPrefix]
+    static bool Prefix(GlobalCameraSystem __instance)
+    {
+        if (__instance.server_FreddyWind < CustomNightManager.NightSettings.FreddyMoveResetWind)
+            __instance.server_FreddyWind = CustomNightManager.NightSettings.FreddyMoveResetWind;
+        return false;
+    }
+}
 
 [HarmonyPatch(typeof(GlobalCameraSystem), nameof(GlobalCameraSystem.IndividualFreddyWindRate),MethodType.Getter)]
 public static class IndividualFreddyWindRatePatch{
