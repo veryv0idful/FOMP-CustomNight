@@ -25,7 +25,7 @@ public static class Maintenance_RandomlyDisableSystems_Patch
             {
                 maintenance.currentDifficulty = ai;
 
-                if (maintenance.currentDifficulty != 0)
+                if (ai != 0)
                 {
                     float unclampedFactor = ai / 20f;
                     float waitInterval = unclampedFactor * -30f + 60f;

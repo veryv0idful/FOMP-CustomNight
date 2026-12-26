@@ -151,7 +151,6 @@ public static class WaitBeforeMovingPatch
         if (NightSettings.AlternativeFreddy)
         {
             GlobalCameraSystem cams = GlobalCameraSystem.Instance;
-            freddy.hasStartedMoving.Value = true;
 
             if (cams != null)
             {
