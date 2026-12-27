@@ -129,7 +129,7 @@ public static class WaitBeforeMovingPatch
     {
         if (inst._remaining_5__5 > 0f)
         {
-            inst.__2__current = new WaitForSeconds(0.1f);
+            inst.__2__current = animatronic.GetId().GetAi() < 30 ? new WaitForSeconds(0.1f) : null;
             inst.__1__state = 1;
             __result = true;
             return false;

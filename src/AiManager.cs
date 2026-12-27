@@ -82,5 +82,7 @@ public static class AiManager
 
     public static AnimatronicID GetId(this AnimatronicProfile profile) => Profiles.FirstOrDefault(pair => pair.Value == profile).Key;
     public static AnimatronicID GetId(this Animatronic anim) => (AnimatronicID)anim.transform.GetSiblingIndex();
+
+    public static int GetAi(this AnimatronicID id) => CustomNightManager.NightSettings.GetAi(id);
 }
 
